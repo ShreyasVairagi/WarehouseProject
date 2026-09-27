@@ -1,7 +1,6 @@
 package test;
 
 import org.junit.jupiter.api.Test;
-import warehouse.managers.InventoryManager;
 import warehouse.managers.InventoryPlanner;
 import warehouse.model.InventoryStock;
 import warehouse.model.StorageLocation;
@@ -16,7 +15,7 @@ class InventoryPlannerTest {
     // Calculate Total Stock
 
     @Test
-    void testCalculateTotalStockWithMultipleBins() {
+    void testTotalStockMultipleBins() {
         List<InventoryStock> mockStockList = new ArrayList<>();
         mockStockList.add(new InventoryStock(null, null, 40));
         mockStockList.add(new InventoryStock(null, null, 60));
@@ -26,7 +25,7 @@ class InventoryPlannerTest {
     }
 
     @Test
-    void testCalculateTotalStockWithOneBin() {
+    void testTotalStockSingleBin() {
         List<InventoryStock> mockStockList = new ArrayList<>();
         mockStockList.add(new InventoryStock(null, null, 60));
 
@@ -35,7 +34,7 @@ class InventoryPlannerTest {
     }
 
     @Test
-    void testCalculateTotalStockWithEmptyList() {
+    void testTotalStockEmptyList() {
         List<InventoryStock> mockStockList = new ArrayList<>();
 
         int total = InventoryPlanner.calculateTotalStock(mockStockList);
@@ -59,7 +58,7 @@ class InventoryPlannerTest {
     }
 
     @Test
-    void testStockAddition_specificLocationAdd() {
+    void testStockAdditionSpecificLocation() {
         StorageLocation loc1 = new StorageLocation("LOC-A", 1, 'A', 1, 100);
         StorageLocation loc2 = new StorageLocation("LOC-B", 1, 'B', 1, 100);
         StorageLocation loc3 = new StorageLocation("LOC-C", 1, 'C', 1, 100);
@@ -77,7 +76,7 @@ class InventoryPlannerTest {
     }
 
     @Test
-    void testStockAddition_overflowTest() {
+    void testStockAdditionOverflow() {
         StorageLocation loc1 = new StorageLocation("LOC-A", 1, 'A', 1, 100);
         StorageLocation loc2 = new StorageLocation("LOC-B", 1, 'B', 1, 100);
         StorageLocation loc3 = new StorageLocation("LOC-C", 1, 'C', 1, 100);
@@ -101,7 +100,7 @@ class InventoryPlannerTest {
     }
 
     @Test
-    void testStockAddition_newLocation() {
+    void testStockAdditionNewLocation() {
         List<InventoryStock> mockStockList = new ArrayList<>();
 
         List<InventoryPlanner.StockAdjustmentAction> actions = InventoryPlanner.stockAddition(mockStockList, 50, "LOC-A");
@@ -110,6 +109,31 @@ class InventoryPlannerTest {
         assertEquals("LOC-A", actions.get(0).getLocationId());
         assertEquals(50, actions.get(0).getQuantityChange());
         assertTrue(actions.get(0).addLocation());
+    }
+
+    @Test
+    void testStockAdditionFillsToCapacity() {
+        StorageLocation loc1 = new StorageLocation("LOC-A", 1, 'A', 1, 100);
+        List<InventoryStock> mockStockList = new ArrayList<>();
+        mockStockList.add(new InventoryStock(null, loc1, 40));
+
+        List<InventoryPlanner.StockAdjustmentAction> actions = InventoryPlanner.stockAddition(mockStockList, 60, null);
+
+        assertEquals(1, actions.size());
+        assertEquals("LOC-A", actions.get(0).getLocationId());
+        assertEquals(60, actions.get(0).getQuantityChange());
+        assertFalse(actions.get(0).addLocation());
+    }
+
+    @Test
+    void testStockAdditionBinFullThrowsException() {
+        StorageLocation loc1 = new StorageLocation("LOC-A", 1, 'A', 1, 100);
+        List<InventoryStock> mockStockList = new ArrayList<>();
+        mockStockList.add(new InventoryStock(null, loc1, 100));
+
+        assertThrows(IllegalStateException.class, () -> {
+            InventoryPlanner.stockAddition(mockStockList, 10, null);
+        });
     }
 
     // Stock Reduction
@@ -132,10 +156,23 @@ class InventoryPlannerTest {
         assertEquals(-20, actions.get(1).getQuantityChange());
     }
 
-    // Stock Reduction
+    @Test
+    void testStockReductionExactAmount() {
+        StorageLocation loc1 = new StorageLocation("LOC-A", 1, 'A', 1, 100);
+        List<InventoryStock> mockStockList = new ArrayList<>();
+        mockStockList.add(new InventoryStock(null, loc1, 40));
+
+        List<InventoryPlanner.StockAdjustmentAction> actions = InventoryPlanner.stockReduction(mockStockList, 40);
+
+        assertEquals(1, actions.size());
+        assertEquals("LOC-A", actions.get(0).getLocationId());
+        assertTrue(actions.get(0).removeLocation());
+    }
+
+    // Find and Validate
 
     @Test
-    void testFindAndValidateSourceStock() {
+    void testFindAndValidateStock() {
         StorageLocation loc1 = new StorageLocation("LOC-A", 1, 'A', 1, 100);
         List<InventoryStock> mockStockList = new ArrayList<>();
         mockStockList.add(new InventoryStock(null, loc1, 40));
@@ -143,6 +180,28 @@ class InventoryPlannerTest {
         InventoryStock found = InventoryPlanner.findAndValidateSourceStock(mockStockList, "LOC-A", 20);
         assertNotNull(found);
         assertEquals("LOC-A", found.getLocation().getLocationID());
+    }
+
+    @Test
+    void testFindAndValidateStockNotFound() {
+        StorageLocation loc1 = new StorageLocation("LOC-A", 1, 'A', 1, 100);
+        List<InventoryStock> mockStockList = new ArrayList<>();
+        mockStockList.add(new InventoryStock(null, loc1, 40));
+
+        assertThrows(IllegalArgumentException.class, () -> {
+            InventoryPlanner.findAndValidateSourceStock(mockStockList, "LOC-Z", 10);
+        });
+    }
+
+    @Test
+    void testFindAndValidateStockInsufficientQty() {
+        StorageLocation loc1 = new StorageLocation("LOC-A", 1, 'A', 1, 100);
+        List<InventoryStock> mockStockList = new ArrayList<>();
+        mockStockList.add(new InventoryStock(null, loc1, 15));
+
+        assertThrows(IllegalArgumentException.class, () -> {
+            InventoryPlanner.findAndValidateSourceStock(mockStockList, "LOC-A", 30);
+        });
     }
 
 
