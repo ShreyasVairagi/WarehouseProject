@@ -1,9 +1,32 @@
-About This Repository
+# Warehouse Management System (WMS)
 
-This repository documents my journey of returning to software development after completing my BSc Computer Science at Nottingham Trent University.
+Hi! This is my first project back on GitHub. After graduating with a Computer Science degree from Nottingham Trent University, I spent a couple of years working in warehouse operations. Now, I'm diving back into software development, refreshing my Java skills, and building things from scratch instead of just following tutorials. 
 
-After graduating, I moved into warehouse operations and spent the following couple of years working outside of the software industry. During that time, I became increasingly interested in returning to technology and rebuilding the programming skills I developed during university.
+Since I've spent plenty of time working in actual warehouses, building a WMS felt like a fun, practical way to tie my real-world experience together with backend programming.
 
-I am now working through Java from the fundamentals again, building projects along the way rather than relying solely on tutorials.
+## What it does
 
-The goal is to move from revising programming fundamentals to developing the skills required for a professional software development role.
+This is a Java backend application designed to handle core warehouse and inventory tasks:
+- **Product & Supplier Tracking**: Managing items, suppliers, and details.
+- **Inventory Management**: Using an `InventoryPlanner` logic layer to handle stock additions, reductions, bin capacities, and overflow across multiple locations.
+- **Transaction History**: Logging inbound, outbound, and movement transactions.
+- **Database Persistence**: Connecting to PostgreSQL using pure JDBC and a custom DAO (Data Access Object) pattern.
+
+## Tech Stack
+
+- **Language**: Java 
+- **Database**: PostgreSQL (via JDBC)
+- **Testing**: JUnit 5 (with isolated database sandboxing so tests never touch production data)
+- **IDE**: IntelliJ IDEA
+
+## 📁 Project Structure
+
+```text
+src/
+├── warehouse/
+│   ├── dao/           # Data Access Objects (ProductDAO, InventoryStockDAO, TransactionDAO)
+│   ├── managers/      # Core business logic & database management (DatabaseManager, InventoryPlanner)
+│   └── model/         # Domain entities (Product, Supplier, StorageLocation, Transaction, etc.)
+└── test/
+    ├── DatabaseIntegrationTest.java  # Sandbox integration tests for database DAOs
+    └── InventoryPlannerTest.java     # Unit tests for inventory logic & stock allocation
