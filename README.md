@@ -22,11 +22,21 @@ This is a Java backend application designed to handle core warehouse and invento
 ## 📁 Project Structure
 
 ```text
-src/
-├── warehouse/
-│   ├── dao/           # Data Access Objects (ProductDAO, InventoryStockDAO, TransactionDAO)
-│   ├── managers/      # Core business logic & database management (DatabaseManager, InventoryPlanner)
-│   └── model/         # Domain entities (Product, Supplier, StorageLocation, Transaction, etc.)
-└── test/
-    ├── DatabaseIntegrationTest.java  # Sandbox integration tests for database DAOs
-    └── InventoryPlannerTest.java     # Unit tests for inventory logic & stock allocation
+WarehouseProject/
+│
+├── src/
+│   ├── main/
+│   │   └── java/
+│   │       ├── practice/         # Sandbox / practice files
+│   │       ├── test/             # Unit tests (e.g., InventoryPlannerTest)
+│   │       └── warehouse/
+│   │           ├── dao/          # Database access objects (ProductDAO, InventoryStockDAO, TransactionDAO)
+│   │           ├── managers/     # Core business logic & database connections
+│   │           ├── model/        # Domain entities (Product, StorageLocation, Employee, Transaction)
+│   │           ├── Main.java     # Entry point
+│   │           └── Utility.java  # Helper utilities
+│   │
+│   └── test/                     # Integration tests (Database isolation tests)
+│
+├── pom.xml                       # Maven dependencies and build configuration
+└── README.md
