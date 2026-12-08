@@ -1,5 +1,7 @@
 package warehouse;
 
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
 import warehouse.dao.*;
 import warehouse.managers.EmployeeManager;
 import warehouse.managers.InventoryManager;
@@ -8,9 +10,10 @@ import warehouse.model.*;
 
 import java.util.List;
 
-
+@SpringBootApplication
 public class Main {
     public static void main(String[] args) {
+        SpringApplication.run(Main.class, args);
         InventoryStockDAO inventoryStockDAO = new InventoryStockDAO();
         ProductDAO productDAO = new ProductDAO();
         EmployeeDAO employeeDAO = new EmployeeDAO();
