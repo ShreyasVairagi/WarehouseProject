@@ -9,12 +9,11 @@ import org.springframework.context.ConfigurableApplicationContext;
 public class WarehouseApplication {
 
     public static void main(String[] args) {
-        ConfigurableApplicationContext context =
-                SpringApplication.run(WarehouseApplication.class, args);
+        try (ConfigurableApplicationContext context =
+                     SpringApplication.run(WarehouseApplication.class, args)) {
 
-        Main main = context.getBean(Main.class);
-        main.start();
-
-        context.close();
+            Main main = context.getBean(Main.class);
+            main.start();
+        }
     }
 }

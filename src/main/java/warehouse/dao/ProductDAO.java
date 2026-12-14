@@ -1,6 +1,5 @@
 package warehouse.dao;
 
-import warehouse.managers.DatabaseManager;
 import warehouse.model.*;
 
 import java.sql.Connection;

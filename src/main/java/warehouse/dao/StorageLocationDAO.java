@@ -8,10 +8,18 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.stereotype.Repository;
-import warehouse.managers.DatabaseManager;
+
+import javax.sql.DataSource;
 
 @Repository
 public class StorageLocationDAO {
+
+    private final DataSource dataSource;
+
+    public StorageLocationDAO(DataSource dataSource) {
+        this.dataSource = dataSource;
+    }
+
     //CRUD
 
     //add
@@ -45,7 +53,7 @@ public class StorageLocationDAO {
     public List<String> viewAllLocationIDs() {
         List<String> storageLocations = new ArrayList<>();
         String query = "SELECT locationid FROM storagelocation";
-        try (Connection con = DatabaseManager.connect();
+        try (Connection con = dataSource.getConnection();
              PreparedStatement pstmt = con.prepareStatement(query);
              ResultSet rs = pstmt.executeQuery()) {
             while (rs.next()) {

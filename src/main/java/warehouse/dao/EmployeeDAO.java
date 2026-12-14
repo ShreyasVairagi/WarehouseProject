@@ -1,10 +1,10 @@
 package warehouse.dao;
 
 import org.springframework.stereotype.Repository;
-import warehouse.managers.DatabaseManager;
 import warehouse.model.Employee;
 import warehouse.model.Role;
 
+import javax.sql.DataSource;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -14,12 +14,18 @@ import java.util.List;
 
 @Repository
 public class EmployeeDAO {
+    private final DataSource dataSource;
+
+    public EmployeeDAO(DataSource dataSource) {
+        this.dataSource = dataSource;
+    }
+
     //CRUD
 
     //add
     public boolean add(Employee employee){
         String query = "INSERT INTO employee (name, email, phone, address, role) VALUES (?, ?, ?, ?, ?);";
-        try(Connection con = DatabaseManager.connect();
+        try(Connection con = dataSource.getConnection();
             PreparedStatement pstmt = con.prepareStatement(query)){
 
             pstmt.setString(1, employee.getName());
@@ -39,7 +45,7 @@ public class EmployeeDAO {
     public List<Employee> viewAll(){
         List<Employee> employees = new ArrayList<>();
         String query = "SELECT * FROM employee";
-        try(Connection con = DatabaseManager.connect();
+        try(Connection con = dataSource.getConnection();
             PreparedStatement pstmt = con.prepareStatement(query);
             ResultSet rs = pstmt.executeQuery()) {
             while (rs.next()){
@@ -62,7 +68,7 @@ public class EmployeeDAO {
     //update
     public boolean update(Employee employee){
         String query = "UPDATE employee SET name = ?, email = ?, phone = ?, address = ?, role = ? WHERE employeeid = ?";
-        try(Connection con = DatabaseManager.connect();
+        try(Connection con = dataSource.getConnection();
             PreparedStatement pstmt = con.prepareStatement(query)){
             pstmt.setString(1, employee.getName());
             pstmt.setString(2, employee.getEmail());
@@ -82,7 +88,7 @@ public class EmployeeDAO {
     //delete
     public boolean delete(int id) {
         String query = "DELETE FROM employee WHERE employeeid = ?";
-        try (Connection con = DatabaseManager.connect();
+        try (Connection con = dataSource.getConnection();
              PreparedStatement pstmt = con.prepareStatement(query)) {
             pstmt.setInt(1, id);
             return pstmt.executeUpdate() > 0;
@@ -95,7 +101,7 @@ public class EmployeeDAO {
     public Employee findSingleEmployee(int id) {
         String query = "SELECT * FROM employee WHERE employeeid = ?";
         Employee employee = null;
-        try (Connection con = DatabaseManager.connect();
+        try (Connection con = dataSource.getConnection();
              PreparedStatement pstmt = con.prepareStatement(query)) {
             pstmt.setInt(1, id);
             try (ResultSet rs = pstmt.executeQuery()) {

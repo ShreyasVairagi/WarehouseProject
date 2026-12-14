@@ -1,26 +1,33 @@
 package warehouse.dao;
 
 import org.springframework.stereotype.Repository;
-import warehouse.managers.DatabaseManager;
 import warehouse.model.InventoryStock;
 import warehouse.model.Product;
 import warehouse.model.StorageLocation;
 
+import javax.sql.DataSource;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import javax.sql.DataSource;
 
 @Repository
 public class InventoryStockDAO {
+
+    private final DataSource dataSource;
+
+    public InventoryStockDAO(DataSource dataSource) {
+        this.dataSource = dataSource;
+    }
 
     public boolean addProductToLocation(int productId, String locationId, int quantity) {
         String sql = "INSERT INTO product_location (product_id, locationid, quantity) VALUES (?, ?, ?) " +
                 "ON CONFLICT (product_id, locationid) DO UPDATE SET quantity = product_location.quantity + ?";
 
-        try (Connection conn = DatabaseManager.connect();
+        try (Connection conn = dataSource.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
             pstmt.setInt(1, productId);
@@ -40,7 +47,7 @@ public class InventoryStockDAO {
     public boolean updateQuantity(int productId, String locationId, int quantityChange) {
         String sql = "UPDATE product_location SET quantity = quantity + ? WHERE product_id = ? AND locationid = ?";
 
-        try (Connection conn = DatabaseManager.connect();
+        try (Connection conn = dataSource.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
             pstmt.setInt(1, quantityChange);
@@ -61,7 +68,7 @@ public class InventoryStockDAO {
 
         double totalValue = 0.0;
 
-        try (Connection con = DatabaseManager.connect();
+        try (Connection con = dataSource.getConnection();
              PreparedStatement pstmt = con.prepareStatement(query);
              ResultSet rs = pstmt.executeQuery()) {
 
@@ -82,7 +89,7 @@ public class InventoryStockDAO {
 
         List<InventoryStock> stockList = new ArrayList<>();
 
-        try (Connection con = DatabaseManager.connect();
+        try (Connection con = dataSource.getConnection();
              PreparedStatement pstmt = con.prepareStatement(query)) {
             pstmt.setInt(1, product.getId());
             try (ResultSet rs = pstmt.executeQuery()) {
@@ -111,7 +118,7 @@ public class InventoryStockDAO {
     public boolean removeLocation(int productId, String locationId) {
         String sql = "DELETE FROM product_location WHERE product_id = ? AND locationid = ?";
 
-        try (Connection conn = DatabaseManager.connect();
+        try (Connection conn = dataSource.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
             pstmt.setInt(1, productId);
@@ -127,7 +134,7 @@ public class InventoryStockDAO {
     public boolean removeLocation(int productId) {
         String sql = "DELETE FROM product_location WHERE product_id = ?";
 
-        try (Connection conn = DatabaseManager.connect();
+        try (Connection conn = dataSource.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
             pstmt.setInt(1, productId);
@@ -142,7 +149,7 @@ public class InventoryStockDAO {
     public boolean locationExists(String locationId) {
         String sql = "SELECT 1 FROM storage_location WHERE locationid = ?";
 
-        try (Connection conn = DatabaseManager.connect();
+        try (Connection conn = dataSource.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
             pstmt.setString(1, locationId);
@@ -160,7 +167,7 @@ public class InventoryStockDAO {
     public int getQuantityForProductAndLocation(int productId, String locationId) {
         String sql = "SELECT quantity FROM product_location WHERE product_id = ? AND locationid = ?";
 
-        try (Connection conn = DatabaseManager.connect();
+        try (Connection conn = dataSource.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
             pstmt.setInt(1, productId);
@@ -182,7 +189,7 @@ public class InventoryStockDAO {
     public int getTotalStockAtLocation(String locationId) {
         String sql = "SELECT COALESCE(SUM(quantity), 0) FROM product_location WHERE locationid = ?";
 
-        try (Connection conn = DatabaseManager.connect();
+        try (Connection conn = dataSource.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
             pstmt.setString(1, locationId);
@@ -203,7 +210,7 @@ public class InventoryStockDAO {
     public int getLocationCapacity(String locationId) {
         String sql = "SELECT capacity FROM storage_location WHERE locationid = ?";
 
-        try (Connection conn = DatabaseManager.connect();
+        try (Connection conn = dataSource.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
             pstmt.setString(1, locationId);

@@ -11,7 +11,6 @@ import warehouse.model.*;
 
 import java.util.List;
 
-//@SpringBootApplication
 @Component
 public class Main {
 
@@ -32,7 +31,6 @@ public class Main {
     }
 
     public void start() {
-//        SpringApplication.run(Main.class, args);
         Utility util = new Utility();
 
         boolean running = true;

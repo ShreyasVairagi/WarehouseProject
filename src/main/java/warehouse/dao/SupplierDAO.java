@@ -1,21 +1,28 @@
 package warehouse.dao;
 
 import org.springframework.stereotype.Repository;
-import warehouse.managers.DatabaseManager;
 import warehouse.model.Supplier;
 
+import javax.sql.DataSource;
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
 
 @Repository
 public class SupplierDAO {
+
+    private final DataSource dataSource;
+
+    public SupplierDAO(DataSource dataSource) {
+        this.dataSource = dataSource;
+    }
+    
     //CRUD
 
     // Add Supplier
     public boolean add(Supplier supplier){
         String query = "INSERT INTO Supplier (name, phone, email, address) VALUES (?,?,?,?);";
-        try(Connection con = DatabaseManager.connect();
+        try(Connection con = dataSource.getConnection();
         PreparedStatement pstmt = con.prepareStatement(query)){
 
             pstmt.setString(1, supplier.getName());
@@ -35,7 +42,7 @@ public class SupplierDAO {
     public List<Supplier> viewAll(){
         List<Supplier> suppliers = new ArrayList<>();
         String query = "SELECT * FROM Supplier";
-        try(Connection con = DatabaseManager.connect();
+        try(Connection con = dataSource.getConnection();
             PreparedStatement pstmt = con.prepareStatement(query);
             ResultSet rs = pstmt.executeQuery()){
 
@@ -57,7 +64,7 @@ public class SupplierDAO {
     public boolean update(Supplier supplier){
         String query = "UPDATE Supplier SET name = ?, phone = ?, email = ?, address = ? WHERE supplierid = ?;";
 
-        try(Connection con = DatabaseManager.connect();
+        try(Connection con = dataSource.getConnection();
             PreparedStatement pstmt = con.prepareStatement(query)){
             pstmt.setString(1, supplier.getName());
             pstmt.setString(2, supplier.getPhone());
@@ -74,7 +81,7 @@ public class SupplierDAO {
 
     public boolean delete(int id){
         String query = "DELETE FROM Supplier WHERE supplierid = ? ";
-        try(Connection con = DatabaseManager.connect();
+        try(Connection con = dataSource.getConnection();
             PreparedStatement pstmt = con.prepareStatement(query)){
                 pstmt.setInt(1, id);
                 return pstmt.executeUpdate() > 0;
@@ -88,7 +95,7 @@ public class SupplierDAO {
         String query = "SELECT * FROM Supplier WHERE supplierid = ?";
         Supplier supplierObj = null;
 
-        try(Connection con = DatabaseManager.connect();
+        try(Connection con = dataSource.getConnection();
             PreparedStatement pstmt = con.prepareStatement(query)){
             pstmt.setInt(1, id);
             try(ResultSet rs = pstmt.executeQuery()){

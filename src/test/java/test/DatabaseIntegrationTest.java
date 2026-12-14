@@ -6,7 +6,6 @@ import org.junit.jupiter.api.Test;
 import warehouse.dao.InventoryStockDAO;
 import warehouse.dao.ProductDAO;
 import warehouse.dao.TransactionDAO;
-import warehouse.managers.DatabaseManager;
 import warehouse.model.*;
 import warehouse.WarehouseApplication;
 
@@ -14,6 +13,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 
+import javax.sql.DataSource;
 import java.sql.*;
 import java.util.List;
 
@@ -30,17 +30,22 @@ class DatabaseIntegrationTest {
     private int testProductId;
     private int testEmployeeId;
     private final String testLocationId = "A1-1-1";
+
+    @Autowired
+    private DataSource dataSource;
+
     @Autowired
     private ProductDAO productDAO;
 
-    @BeforeAll
-    static void enableTestMode() {
-        System.setProperty("test.mode", "true");
-    }
+    @Autowired
+    private InventoryStockDAO stockDAO;
+
+    @Autowired
+    private TransactionDAO transactionDAO;
 
     @BeforeEach
     void setUpTestData() {
-        try (Connection conn = DatabaseManager.connect();
+        try (Connection conn = dataSource.getConnection();
              Statement stmt = conn.createStatement()) {
 
             String truncateSql = "TRUNCATE TABLE product_location, transaction, product, storage_location, supplier, employee RESTART IDENTITY CASCADE;";
@@ -103,7 +108,6 @@ class DatabaseIntegrationTest {
 
     @Test
     void testUpdateQuantity() {
-        InventoryStockDAO stockDAO = new InventoryStockDAO();
 
         // Add initial stock using our shared product and location
         stockDAO.addProductToLocation(testProductId, testLocationId, 10);
@@ -118,7 +122,6 @@ class DatabaseIntegrationTest {
 
     @Test
     void testRemoveLocation() {
-        InventoryStockDAO stockDAO = new InventoryStockDAO();
 
         stockDAO.addProductToLocation(testProductId, testLocationId, 10);
         assertEquals(10, stockDAO.getQuantityForProductAndLocation(testProductId, testLocationId));
@@ -144,7 +147,6 @@ class DatabaseIntegrationTest {
                 java.time.LocalTime.now()
         );
 
-        TransactionDAO transactionDAO = new TransactionDAO();
         boolean isAdded = transactionDAO.add(transaction);
 
         assertTrue(isAdded, "Success");
@@ -159,7 +161,7 @@ class DatabaseIntegrationTest {
 
     private int insertDummySupplier() {
         String sql = "INSERT INTO Supplier (name, phone, email, address) VALUES ('Ruthland Plastics LTD', '09876543212', 'ruthlandplastics@gmail.com', '123 somewhere ROAD LE1 2AB') RETURNING supplierid;";
-        try (Connection conn = DatabaseManager.connect();
+        try (Connection conn = dataSource.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql);
              ResultSet rs = pstmt.executeQuery()) {
             if (rs.next()) {
@@ -174,7 +176,7 @@ class DatabaseIntegrationTest {
 
     private int getLatestProductId() {
         String sql = "SELECT MAX(productid) FROM product;";
-        try (Connection conn = DatabaseManager.connect();
+        try (Connection conn = dataSource.getConnection();
              Statement stmt = conn.createStatement();
              ResultSet rs = stmt.executeQuery(sql)) {
             if (rs.next()) {
@@ -189,7 +191,7 @@ class DatabaseIntegrationTest {
 
     private void insertDummyLocation(String locationId) {
         String sql = "INSERT INTO storage_location (locationid, aisle, shelf, bin, capacity) VALUES (?, 1, 'A', 1, 100) ON CONFLICT DO NOTHING;";
-        try (Connection conn = DatabaseManager.connect();
+        try (Connection conn = dataSource.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
             pstmt.setString(1, locationId);
             pstmt.executeUpdate();
@@ -201,7 +203,7 @@ class DatabaseIntegrationTest {
 
     private int insertDummyEmployee() {
         String sql = "INSERT INTO employee (name, role, email, phone) VALUES ('Shreyas Vaidya', 'Manager', 'shreyas@warehouse.com', '07123456789') RETURNING employeeid;";
-        try (Connection conn = DatabaseManager.connect();
+        try (Connection conn = dataSource.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql);
              ResultSet rs = pstmt.executeQuery()) {
             if (rs.next()) {

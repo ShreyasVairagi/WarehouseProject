@@ -1,12 +1,12 @@
 package warehouse.dao;
 
 import org.springframework.stereotype.Repository;
-import warehouse.managers.DatabaseManager;
 import warehouse.model.Employee;
 import warehouse.model.Product;
 import warehouse.model.Transaction;
 import warehouse.model.TransactionType;
 
+import javax.sql.DataSource;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -17,10 +17,16 @@ import java.util.List;
 @Repository
 public class TransactionDAO {
 
+    private final DataSource dataSource;
+
+    public TransactionDAO(DataSource dataSource) {
+        this.dataSource = dataSource;
+    }
+
     // ADD
     public boolean add(Transaction transaction) {
         String query = "INSERT INTO Transaction (productid, employeeid, type, quantity, date, time) VALUES (?, ?, ?, ?, ?, ?);";
-        try (Connection con = DatabaseManager.connect();
+        try (Connection con = dataSource.getConnection();
              PreparedStatement pstmt = con.prepareStatement(query)) {
 
             // Extract IDs from the objects
@@ -42,7 +48,7 @@ public class TransactionDAO {
     public List<Transaction> viewAllTransactions() {
         List<Transaction> transactions = new ArrayList<>();
         String query = "SELECT * FROM Transaction";
-        try (Connection con = DatabaseManager.connect();
+        try (Connection con = dataSource.getConnection();
              PreparedStatement stmt = con.prepareStatement(query);
              ResultSet rs = stmt.executeQuery()) {
 
@@ -72,7 +78,7 @@ public class TransactionDAO {
         List<Transaction> transactions = new ArrayList<>();
         String query = "SELECT * FROM Transaction WHERE productid = ?";
 
-        try (Connection con = DatabaseManager.connect();
+        try (Connection con = dataSource.getConnection();
              PreparedStatement pstmt = con.prepareStatement(query)) {
 
             pstmt.setInt(1, productId);
@@ -104,7 +110,7 @@ public class TransactionDAO {
     // UPDATE
     public boolean update(Transaction transaction) {
         String query = "UPDATE Transaction SET productid = ?, employeeid = ?, quantity = ?, type = ?, date = ?, time = ? WHERE transactionid = ?;";
-        try (Connection con = DatabaseManager.connect();
+        try (Connection con = dataSource.getConnection();
              PreparedStatement pstmt = con.prepareStatement(query)) {
 
             pstmt.setInt(1, transaction.getProduct().getId());
@@ -126,7 +132,7 @@ public class TransactionDAO {
     // DELETE
     public boolean delete(int id) {
         String query = "DELETE FROM Transaction WHERE transactionid = ?";
-        try (Connection con = DatabaseManager.connect();
+        try (Connection con = dataSource.getConnection();
              PreparedStatement pstmt = con.prepareStatement(query)) {
             pstmt.setInt(1, id);
             return pstmt.executeUpdate() > 0;
