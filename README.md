@@ -31,9 +31,10 @@ WarehouseProject/
 │   │       ├── test/             # Unit tests (e.g., InventoryPlannerTest)
 │   │       └── warehouse/
 │   │           ├── dao/          # Database access objects (ProductDAO, InventoryStockDAO, TransactionDAO)
-│   │           ├── managers/     # Core business logic & database connections
+│   │           ├── managers/     # Core business logic
 │   │           ├── model/        # Domain entities (Product, StorageLocation, Employee, Transaction)
-│   │           ├── Main.java     # Entry point
+│   │           ├── Main.java     # Inventory
+│   │           ├── WarehouseApplication.java     # Entry point
 │   │           └── Utility.java  # Helper utilities
 │   │
 │   └── test/                     # Integration tests (Database isolation tests)
