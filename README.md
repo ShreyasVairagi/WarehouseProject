@@ -28,7 +28,6 @@ WarehouseProject/
 │   ├── main/
 │   │   └── java/
 │   │       ├── practice/         # Sandbox / practice files
-│   │       ├── test/             # Unit tests (e.g., InventoryPlannerTest)
 │   │       └── warehouse/
 │   │           ├── dao/          # Database access objects (ProductDAO, InventoryStockDAO, TransactionDAO)
 │   │           ├── managers/     # Core business logic
