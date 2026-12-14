@@ -1,5 +1,6 @@
 package warehouse.managers;
 
+import org.springframework.stereotype.Service;
 import warehouse.dao.*;
 import warehouse.model.*;
 
@@ -8,6 +9,7 @@ import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 
+@Service
 public class InventoryManager {
 
     private final InventoryStockDAO inventoryStockDAO;

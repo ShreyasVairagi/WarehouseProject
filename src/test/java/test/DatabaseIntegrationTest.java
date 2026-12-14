@@ -8,12 +8,21 @@ import warehouse.dao.ProductDAO;
 import warehouse.dao.TransactionDAO;
 import warehouse.managers.DatabaseManager;
 import warehouse.model.*;
+import warehouse.WarehouseApplication;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.ActiveProfiles;
 
 import java.sql.*;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+
+
+@SpringBootTest(classes = WarehouseApplication.class)
+@ActiveProfiles("test")
 class DatabaseIntegrationTest {
 
     // Shared test fixture IDs available to all tests
@@ -21,6 +30,8 @@ class DatabaseIntegrationTest {
     private int testProductId;
     private int testEmployeeId;
     private final String testLocationId = "A1-1-1";
+    @Autowired
+    private ProductDAO productDAO;
 
     @BeforeAll
     static void enableTestMode() {
@@ -43,7 +54,7 @@ class DatabaseIntegrationTest {
         testSupplierId = insertDummySupplier();
 
 
-        ProductDAO productDAO = new ProductDAO();
+
         Supplier supplier = new Supplier(testSupplierId);
         Product defaultProduct = new Product(0, "Test Smartphone", "Standard test mobile phone", 500.00, 700.00, 5, supplier);
         productDAO.addProduct(defaultProduct);
@@ -61,7 +72,6 @@ class DatabaseIntegrationTest {
     void testAddProduct() {
         Supplier supplier = new Supplier(testSupplierId, "Test Supplier");
         Product newProduct = new Product("Laptop", "15-inch gaming laptop", 850.00, 1000.00, 5, supplier);
-        ProductDAO productDAO = new ProductDAO();
 
         boolean isInserted = productDAO.addProduct(newProduct);
 
@@ -70,7 +80,6 @@ class DatabaseIntegrationTest {
 
     @Test
     void testViewAllProducts() {
-        ProductDAO productDAO = new ProductDAO();
         List<Product> products = productDAO.viewAllProducts();
 
         assertEquals(1, products.size(), "Database should contain exactly one default product");
@@ -82,7 +91,6 @@ class DatabaseIntegrationTest {
 
     @Test
     void testFindProduct() {
-        ProductDAO productDAO = new ProductDAO();
 
         // Use the pre-provisioned testProductId directly
         Product foundProduct = productDAO.findSingleProduct(testProductId);

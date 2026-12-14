@@ -10,14 +10,26 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.springframework.stereotype.Repository;
+
+import javax.sql.DataSource;
+
+@Repository
 public class ProductDAO {
+
+    private final DataSource dataSource;
+
+    public ProductDAO(DataSource dataSource) {
+        this.dataSource = dataSource;
+    }
+
     //CRUD
 
     //add
     public boolean addProduct(Product product) {
         String sql = "INSERT INTO product (name, description, buyprice, sellprice, minimumstock, supplierid) VALUES (?, ?, ?, ?, ?, ?)";
 
-        try (Connection conn = DatabaseManager.connect();
+        try (Connection conn = dataSource.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
             pstmt.setString(1, product.getName());
@@ -39,7 +51,7 @@ public class ProductDAO {
         List<Product> products = new ArrayList<>();
         String sql = "SELECT * FROM product";
 
-        try (Connection conn = DatabaseManager.connect();
+        try (Connection conn = dataSource.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql);
              ResultSet rs = pstmt.executeQuery()) {
 
@@ -68,7 +80,7 @@ public class ProductDAO {
         String query = "SELECT * FROM product WHERE productid = ?";
         Product product = null;
 
-        try (Connection con = DatabaseManager.connect();
+        try (Connection con = dataSource.getConnection();
              PreparedStatement pstmt = con.prepareStatement(query)) {
             pstmt.setInt(1, id);
             try (ResultSet rs = pstmt.executeQuery()) {
@@ -95,7 +107,7 @@ public class ProductDAO {
         // 7 placeholders total
         String sql = "UPDATE product SET name = ?, description = ?, buyprice = ?, sellprice = ?, minimumstock = ?, supplierid = ? WHERE productid = ?";
 
-        try (Connection conn = DatabaseManager.connect();
+        try (Connection conn = dataSource.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
             pstmt.setString(1, product.getName());
             pstmt.setString(2, product.getDescription());
@@ -118,7 +130,7 @@ public class ProductDAO {
     public boolean deleteProduct(int productId) {
         String sql = "DELETE FROM product WHERE productid = ?";
 
-        try (Connection conn = DatabaseManager.connect();
+        try (Connection conn = dataSource.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
             pstmt.setInt(1, productId);

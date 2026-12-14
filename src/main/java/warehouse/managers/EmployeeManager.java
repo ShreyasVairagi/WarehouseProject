@@ -1,11 +1,13 @@
 package warehouse.managers;
 
+import org.springframework.stereotype.Service;
 import warehouse.dao.EmployeeDAO;
 import warehouse.dao.SupplierDAO;
 import warehouse.model.Employee;
 import warehouse.model.Role;
 import warehouse.Utility;
 
+@Service
 public class EmployeeManager {
     private final EmployeeDAO employeeDAO;
 

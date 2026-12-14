@@ -2,6 +2,7 @@ package warehouse;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.stereotype.Component;
 import warehouse.dao.*;
 import warehouse.managers.EmployeeManager;
 import warehouse.managers.InventoryManager;
@@ -10,18 +11,28 @@ import warehouse.model.*;
 
 import java.util.List;
 
-@SpringBootApplication
+//@SpringBootApplication
+@Component
 public class Main {
-    public static void main(String[] args) {
-        SpringApplication.run(Main.class, args);
-        InventoryStockDAO inventoryStockDAO = new InventoryStockDAO();
-        ProductDAO productDAO = new ProductDAO();
-        EmployeeDAO employeeDAO = new EmployeeDAO();
-        TransactionDAO transactionDAO = new TransactionDAO();
-        SupplierDAO supplierDAO = new SupplierDAO();
-        InventoryManager inventoryManager = new InventoryManager(inventoryStockDAO, productDAO, employeeDAO, transactionDAO, supplierDAO);
-        SupplierManager supplierManager = new SupplierManager(supplierDAO);
-        EmployeeManager employeeManager = new EmployeeManager(employeeDAO);
+
+    private final ProductDAO productDAO;
+    private final InventoryManager inventoryManager;
+    private final SupplierManager supplierManager;
+    private final EmployeeManager employeeManager;
+
+    public Main(ProductDAO productDAO,
+                InventoryManager inventoryManager,
+                SupplierManager supplierManager,
+                EmployeeManager employeeManager) {
+
+        this.productDAO = productDAO;
+        this.inventoryManager = inventoryManager;
+        this.supplierManager = supplierManager;
+        this.employeeManager = employeeManager;
+    }
+
+    public void start() {
+//        SpringApplication.run(Main.class, args);
         Utility util = new Utility();
 
         boolean running = true;

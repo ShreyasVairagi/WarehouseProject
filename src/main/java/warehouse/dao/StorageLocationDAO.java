@@ -7,8 +7,10 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.springframework.stereotype.Repository;
 import warehouse.managers.DatabaseManager;
 
+@Repository
 public class StorageLocationDAO {
     //CRUD
 

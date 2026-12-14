@@ -11,12 +11,9 @@
         <relativePath/>
     </parent>
 
-    <!-- Keep your existing coordinates here -->
     <groupId>com.warehouse</groupId>
     <artifactId>warehouse-project</artifactId>
-    <version>0.0.1-SNAPSHOT</version>
-    <name>WarehouseProject</name>
-    <description>Warehouse management application migrating to Spring Boot</description>
+    <version>0.0.2-SNAPSHOT</version>
 
     <properties>
         <java.version>17</java.version>
@@ -38,6 +35,11 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
             <scope>test</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-jdbc</artifactId>
         </dependency>
     </dependencies>
 

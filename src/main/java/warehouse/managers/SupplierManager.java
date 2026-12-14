@@ -1,8 +1,10 @@
 package warehouse.managers;
 
+import org.springframework.stereotype.Service;
 import warehouse.dao.SupplierDAO;
 import warehouse.model.Supplier;
 
+@Service
 public class SupplierManager {
     private final SupplierDAO supplierDAO;
 

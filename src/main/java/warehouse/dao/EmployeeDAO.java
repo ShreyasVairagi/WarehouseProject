@@ -1,5 +1,6 @@
 package warehouse.dao;
 
+import org.springframework.stereotype.Repository;
 import warehouse.managers.DatabaseManager;
 import warehouse.model.Employee;
 import warehouse.model.Role;
@@ -11,6 +12,7 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
+@Repository
 public class EmployeeDAO {
     //CRUD
 
