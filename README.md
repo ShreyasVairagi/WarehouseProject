@@ -15,7 +15,7 @@ This is a Java backend application designed to handle core warehouse and invento
 ## Tech Stack
 
 - **Language**: Java 
-- **Database**: PostgreSQL (via JDBC)
+- **Database**: PostgreSQL (via Spring JDBC)
 - **Testing**: JUnit 5 (with isolated database sandboxing so tests never touch production data)
 - **IDE**: IntelliJ IDEA
 
