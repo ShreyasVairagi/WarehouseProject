@@ -22,21 +22,32 @@ This is a Java backend application designed to handle core warehouse and invento
 ## 📁 Project Structure
 
 ```text
+```text
 WarehouseProject/
 │
 ├── src/
 │   ├── main/
-│   │   └── java/
-│   │       ├── practice/         # Sandbox / practice files
-│   │       └── warehouse/
-│   │           ├── dao/          # Database access objects (ProductDAO, InventoryStockDAO, TransactionDAO)
-│   │           ├── managers/     # Core business logic
-│   │           ├── model/        # Domain entities (Product, StorageLocation, Employee, Transaction)
-│   │           ├── Main.java     # Inventory
-│   │           ├── WarehouseApplication.java     # Entry point
-│   │           └── Utility.java  # Helper utilities
+│   │   ├── java/
+│   │   │   ├── practice/                 # Sandbox / practice files
+│   │   │   │
+│   │   │   └── warehouse/
+│   │   │       ├── controllers/          # REST API controllers
+│   │   │       ├── dao/                  # Database access (JDBC / JdbcTemplate)
+│   │   │       ├── dto/                  # API request and response DTOs
+│   │   │       ├── exceptions/           # Custom exceptions and global exception handling
+│   │   │       ├── managers/             # Services and legacy business logic managers
+│   │   │       ├── model/                # Domain entities
+│   │   │       ├── Main.java             # Console application entry point
+│   │   │       ├── WarehouseApplication.java  # Spring Boot entry point
+│   │   │       └── Utility.java          # Helper utilities
+│   │   │
+│   │   └── resources/
+│   │       ├── application.properties       # Main application configuration
+│   │       └── application-test.properties  # Test database configuration
 │   │
-│   └── test/                     # Integration tests (Database isolation tests)
+│   └── test/
+│       └── java/                       # Integration and automated tests
 │
-├── pom.xml                       # Maven dependencies and build configuration
+├── pom.xml                             # Maven dependencies and build configuration
 └── README.md
+```
