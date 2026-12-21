@@ -25,17 +25,18 @@ public class TransactionDAO {
 
     // ADD
     public boolean add(Transaction transaction) {
-        String query = "INSERT INTO Transaction (productid, employeeid, type, quantity, date, time) VALUES (?, ?, ?, ?, ?, ?);";
+        String query = "INSERT INTO Transaction (productid, product_name, employeeid, type, quantity, date, time) VALUES (?, ?, ?, ?, ?, ?, ?);";
         try (Connection con = dataSource.getConnection();
              PreparedStatement pstmt = con.prepareStatement(query)) {
 
-            // Extract IDs from the objects
-            pstmt.setInt(1, transaction.getProduct().getId());
-            pstmt.setInt(2, transaction.getEmployee().getId());
-            pstmt.setString(3, transaction.getType().name());
-            pstmt.setInt(4, transaction.getQuantity());
-            pstmt.setObject(5, transaction.getDate());
-            pstmt.setObject(6, transaction.getTime());
+            Product product = transaction.getProduct();
+            pstmt.setInt(1, product.getId());
+            pstmt.setString(2, transaction.getProductName());
+            pstmt.setInt(3, transaction.getEmployee().getId());
+            pstmt.setString(4, transaction.getType().name());
+            pstmt.setInt(5, transaction.getQuantity());
+            pstmt.setObject(6, transaction.getDate());
+            pstmt.setObject(7, transaction.getTime());
 
             return pstmt.executeUpdate() > 0;
         } catch (SQLException e) {
@@ -53,12 +54,15 @@ public class TransactionDAO {
              ResultSet rs = stmt.executeQuery()) {
 
             while (rs.next()) {
-                Product product = new Product(rs.getInt("productid"));
+                int productId = rs.getInt("productid");
+                Product product = rs.wasNull() ? null : new Product(productId);
+                String productName = rs.getString("product_name");
                 Employee employee = new Employee(rs.getInt("employeeid"));
 
                 Transaction transaction = new Transaction(
                         rs.getInt("transactionid"),
                         product,
+                        productName,
                         employee,
                         rs.getInt("quantity"),
                         TransactionType.valueOf(rs.getString("type").toUpperCase()),
@@ -85,12 +89,15 @@ public class TransactionDAO {
 
             try (ResultSet rs = pstmt.executeQuery()) {
                 while (rs.next()) {
-                    Product product = new Product(rs.getInt("productid"));
+                    int dbProductId = rs.getInt("productid");
+                    Product product = rs.wasNull() ? null : new Product(dbProductId);
+                    String productName = rs.getString("product_name");
                     Employee employee = new Employee(rs.getInt("employeeid"));
 
                     Transaction transaction = new Transaction(
                             rs.getInt("transactionid"),
                             product,
+                            productName,
                             employee,
                             rs.getInt("quantity"),
                             TransactionType.valueOf(rs.getString("type").toUpperCase()),

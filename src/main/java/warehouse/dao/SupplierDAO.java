@@ -1,117 +1,79 @@
 package warehouse.dao;
 
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
 import warehouse.model.Supplier;
 
-import javax.sql.DataSource;
 import java.sql.*;
-import java.util.ArrayList;
 import java.util.List;
 
 @Repository
 public class SupplierDAO {
 
-    private final DataSource dataSource;
+    private final JdbcTemplate jdbcTemplate;
 
-    public SupplierDAO(DataSource dataSource) {
-        this.dataSource = dataSource;
+    public SupplierDAO(JdbcTemplate jdbcTemplate) {
+        this.jdbcTemplate = jdbcTemplate;
     }
     
     //CRUD
 
     // Add Supplier
-    public boolean add(Supplier supplier){
-        String query = "INSERT INTO Supplier (name, phone, email, address) VALUES (?,?,?,?);";
-        try(Connection con = dataSource.getConnection();
-        PreparedStatement pstmt = con.prepareStatement(query)){
+    public int add(Supplier supplier) {
+        String sql = "INSERT INTO supplier (name, phone, email, address) " +
+                "VALUES (?, ?, ?, ?) RETURNING supplierid";
 
-            pstmt.setString(1, supplier.getName());
-            pstmt.setString(2, supplier.getPhone());
-            pstmt.setString(3, supplier.getEmail());
-            pstmt.setString(4, supplier.getAddress());
-
-            return pstmt.executeUpdate() > 0;
-
-        } catch (SQLException e) {
-            e.printStackTrace();
-            return false;
-        }
+        return jdbcTemplate.queryForObject(
+                sql,
+                Integer.class,
+                supplier.getName(),
+                supplier.getPhone(),
+                supplier.getEmail(),
+                supplier.getAddress()
+        );
     }
 
+    private static final RowMapper<Supplier> SUPPLIER_ROW_MAPPER = (rs, rowNum) -> new Supplier(
+            rs.getInt("supplierid"),
+            rs.getString("name"),
+            rs.getString("email"),
+            rs.getString("phone"),
+            rs.getString("address")
+    );
+
     // Read Supplier data
-    public List<Supplier> viewAll(){
-        List<Supplier> suppliers = new ArrayList<>();
-        String query = "SELECT * FROM Supplier";
-        try(Connection con = dataSource.getConnection();
-            PreparedStatement pstmt = con.prepareStatement(query);
-            ResultSet rs = pstmt.executeQuery()){
+    public List<Supplier> viewAll() {
+        String sql = "SELECT supplierid, name, phone, email, address FROM supplier";
+        return jdbcTemplate.query(sql, SUPPLIER_ROW_MAPPER);
+    }
 
-            while (rs.next()) {
-                Supplier supplier = new Supplier(rs.getString("name"),
-                        rs.getString("phone"),
-                        rs.getString("email"),
-                        rs.getString("address"));
-
-                suppliers.add(supplier);
-            }
-        }catch (SQLException e){
-            e.printStackTrace();
-        }
-        return suppliers;
+    public Supplier findSingleSupplier(int id) {
+        String sql = "SELECT supplierid, name, phone, email, address FROM supplier WHERE supplierid = ?";
+        List<Supplier> results = jdbcTemplate.query(sql, SUPPLIER_ROW_MAPPER, id);
+        return results.isEmpty() ? null : results.get(0);
     }
 
     //Update Info
-    public boolean update(Supplier supplier){
-        String query = "UPDATE Supplier SET name = ?, phone = ?, email = ?, address = ? WHERE supplierid = ?;";
+    public int update(Supplier supplier) {
+        String sql = "UPDATE supplier SET name = ?, phone = ?, email = ?, address = ? " +
+                "WHERE supplierid = ? RETURNING supplierid";
 
-        try(Connection con = dataSource.getConnection();
-            PreparedStatement pstmt = con.prepareStatement(query)){
-            pstmt.setString(1, supplier.getName());
-            pstmt.setString(2, supplier.getPhone());
-            pstmt.setString(3, supplier.getEmail());
-            pstmt.setString(4, supplier.getAddress());
-            pstmt.setInt(5, supplier.getId());
-
-            return pstmt.executeUpdate() > 0;
-        }catch (SQLException e){
-            e.printStackTrace();
-            return false;
-        }
+        return jdbcTemplate.queryForObject(
+                sql,
+                Integer.class,
+                supplier.getName(),
+                supplier.getPhone(),
+                supplier.getEmail(),
+                supplier.getAddress(),
+                supplier.getId()
+        );
     }
+
 
     public boolean delete(int id){
         String query = "DELETE FROM Supplier WHERE supplierid = ? ";
-        try(Connection con = dataSource.getConnection();
-            PreparedStatement pstmt = con.prepareStatement(query)){
-                pstmt.setInt(1, id);
-                return pstmt.executeUpdate() > 0;
-        }catch (SQLException e){
-            e.printStackTrace();
-            return false;
-        }
-    }
-
-    public Supplier findSingleSupplier(int id){
-        String query = "SELECT * FROM Supplier WHERE supplierid = ?";
-        Supplier supplierObj = null;
-
-        try(Connection con = dataSource.getConnection();
-            PreparedStatement pstmt = con.prepareStatement(query)){
-            pstmt.setInt(1, id);
-            try(ResultSet rs = pstmt.executeQuery()){
-                if (rs.next()){
-                    int supplierId = rs.getInt("supplierid");
-                    String name = rs.getString("name");
-                    String phone = rs.getString("phone");
-                    String email = rs.getString("email");
-                    String address = rs.getString("address");
-                    supplierObj = new Supplier(supplierId, name, email, phone, address);
-                }
-            }
-        }catch (SQLException e){
-            e.printStackTrace();
-        }
-        return supplierObj;
+        return jdbcTemplate.update(query, id) > 0;
     }
 
 

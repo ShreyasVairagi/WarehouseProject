@@ -1,142 +1,90 @@
 package warehouse.dao;
 
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
 import warehouse.model.*;
 
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.stereotype.Repository;
 
-import javax.sql.DataSource;
-
 @Repository
 public class ProductDAO {
 
-    private final DataSource dataSource;
+    private final JdbcTemplate jdbcTemplate;
 
-    public ProductDAO(DataSource dataSource) {
-        this.dataSource = dataSource;
+    public ProductDAO(JdbcTemplate jdbcTemplate) {
+        this.jdbcTemplate = jdbcTemplate;
     }
 
     //CRUD
 
     //add
-    public boolean addProduct(Product product) {
-        String sql = "INSERT INTO product (name, description, buyprice, sellprice, minimumstock, supplierid) VALUES (?, ?, ?, ?, ?, ?)";
+    public int addProduct(Product product) {
+        String sql = "INSERT INTO product (name, description, buyprice, sellprice, minimumstock, supplierid) " +
+                "VALUES (?, ?, ?, ?, ?, ?) RETURNING productid";
 
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
-
-            pstmt.setString(1, product.getName());
-            pstmt.setString(2, product.getDescription());
-            pstmt.setDouble(3, product.getBuyPrice());
-            pstmt.setDouble(4, product.getSellPrice());
-            pstmt.setInt(5, product.getMinimumStock());
-            pstmt.setInt(6, product.getSupplier().getId());
-
-            return pstmt.executeUpdate() > 0;
-        } catch (SQLException e) {
-            e.printStackTrace();
-            return false;
-        }
+        return jdbcTemplate.queryForObject(
+                sql,
+                Integer.class,
+                product.getName(),
+                product.getDescription(),
+                product.getBuyPrice(),
+                product.getSellPrice(),
+                product.getMinimumStock(),
+                product.getSupplier().getId()
+        );
     }
+
+    private static final RowMapper<Product> PRODUCT_ROW_MAPPER = (rs, rowNum) -> new Product(
+            rs.getInt("productid"),
+            rs.getString("name"),
+            rs.getString("description"),
+            rs.getDouble("buyprice"),
+            rs.getDouble("sellprice"),
+            rs.getInt("minimumstock"),
+            new Supplier(rs.getInt("supplierid"))
+    );
 
     //Read all
     public List<Product> viewAllProducts() {
-        List<Product> products = new ArrayList<>();
-        String sql = "SELECT * FROM product";
-
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sql);
-             ResultSet rs = pstmt.executeQuery()) {
-
-            while (rs.next()) {
-                Supplier supplier = new Supplier(rs.getInt("supplierid"));
-
-                Product product = new Product(
-                        rs.getInt("productid"),
-                        rs.getString("name"),
-                        rs.getString("description"),
-                        rs.getDouble("buyprice"),
-                        rs.getDouble("sellprice"),
-                        rs.getInt("minimumstock"),
-                        supplier
-                );
-                products.add(product);
-            }
-
-        } catch (SQLException e) {
-            e.printStackTrace();
-        }
-        return products;
+        String sql = "SELECT productid, name, description, buyprice, sellprice, minimumstock, supplierid FROM product";
+        return jdbcTemplate.query(sql, PRODUCT_ROW_MAPPER);
     }
 
     public Product findSingleProduct(int id) {
-        String query = "SELECT * FROM product WHERE productid = ?";
-        Product product = null;
-
-        try (Connection con = dataSource.getConnection();
-             PreparedStatement pstmt = con.prepareStatement(query)) {
-            pstmt.setInt(1, id);
-            try (ResultSet rs = pstmt.executeQuery()) {
-                if (rs.next()) {
-                    int empId = rs.getInt("productid");
-                    String name = rs.getString("name");
-                    String description = rs.getString("description");
-                    Double buyprice =  rs.getDouble("buyprice");
-                    Double sellprice =  rs.getDouble("sellprice");
-                    int minimumstock =  rs.getInt("minimumstock");
-                    Supplier supplier = new Supplier(rs.getInt("supplierid"));
-
-                    product = new Product(empId, name, description, buyprice, sellprice, minimumstock, supplier); // Assign here
-                }
-            }
-        } catch (SQLException e) {
-            e.printStackTrace();
-        }
-        return product;
+        String sql = "SELECT productid, name, description, buyprice, sellprice, minimumstock, supplierid " +
+                "FROM product WHERE productid = ?";
+        List<Product> results = jdbcTemplate.query(sql, PRODUCT_ROW_MAPPER, id);
+        return results.isEmpty() ? null : results.get(0);
     }
 
-    //update
-    public boolean updateProduct(Product product) {
-        // 7 placeholders total
-        String sql = "UPDATE product SET name = ?, description = ?, buyprice = ?, sellprice = ?, minimumstock = ?, supplierid = ? WHERE productid = ?";
+    // update
+    public int updateProduct(Product product) {
+        String sql = "UPDATE product SET name = ?, description = ?, buyprice = ?, sellprice = ?, minimumstock = ?, supplierid = ? WHERE productid = ? RETURNING productid";
 
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
-            pstmt.setString(1, product.getName());
-            pstmt.setString(2, product.getDescription());
-            pstmt.setDouble(3, product.getBuyPrice());
-            pstmt.setDouble(4, product.getSellPrice());
-            pstmt.setInt(5, product.getMinimumStock());
-            pstmt.setInt(6, product.getSupplier().getId());
-            pstmt.setInt(7, product.getId());
-
-            return pstmt.executeUpdate() > 0;
-        } catch (SQLException e) {
-            e.printStackTrace();
-            return false;
-        }
+        return jdbcTemplate.queryForObject(
+                sql,
+                Integer.class,
+                product.getName(),
+                product.getDescription(),
+                product.getBuyPrice(),
+                product.getSellPrice(),
+                product.getMinimumStock(),
+                product.getSupplier().getId(),
+                product.getId()
+        );
     }
-
-
 
     //delete
     public boolean deleteProduct(int productId) {
         String sql = "DELETE FROM product WHERE productid = ?";
+        return jdbcTemplate.update(sql, productId) > 0;
+    }
 
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
-
-            pstmt.setInt(1, productId);
-            return pstmt.executeUpdate() > 0;
-        }catch (SQLException e){
-            e.printStackTrace();
-            return false;
-        }
+    public int countBySupplierId(int supplierId) {
+        String sql = "SELECT COUNT(*) FROM product WHERE supplierid = ?";
+        Integer count = jdbcTemplate.queryForObject(sql, Integer.class, supplierId);
+        return count != null ? count : 0;
     }
 }

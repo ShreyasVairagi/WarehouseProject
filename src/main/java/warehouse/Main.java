@@ -14,23 +14,28 @@ import java.util.List;
 @Component
 public class Main {
 
+
     private final ProductDAO productDAO;
     private final InventoryManager inventoryManager;
     private final SupplierManager supplierManager;
     private final EmployeeManager employeeManager;
+    private final StorageLocationDAO storageLocationDAO;
 
     public Main(ProductDAO productDAO,
                 InventoryManager inventoryManager,
                 SupplierManager supplierManager,
-                EmployeeManager employeeManager) {
+                EmployeeManager employeeManager, StorageLocationDAO storageLocationDAO) {
 
         this.productDAO = productDAO;
         this.inventoryManager = inventoryManager;
         this.supplierManager = supplierManager;
         this.employeeManager = employeeManager;
+        this.storageLocationDAO = storageLocationDAO;
     }
 
     public void start() {
+//        storageLocationDAO.addLocations();
+
         Utility util = new Utility();
 
         boolean running = true;

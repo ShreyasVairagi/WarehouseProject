@@ -6,6 +6,7 @@ import java.time.LocalTime;
 public class Transaction {
     private int id;
     private Product product;
+    private String productName;
     private Employee employee;
     private int quantity;
     private TransactionType type;
@@ -13,8 +14,17 @@ public class Transaction {
     private LocalTime time;
 
     // Constructor without ID
-    public Transaction(Product product, Employee employee, int quantity, TransactionType type, LocalDate date, LocalTime time) {
+    public Transaction(
+            Product product,
+            String productName,
+            Employee employee,
+            int quantity,
+            TransactionType type,
+            LocalDate date,
+            LocalTime time) {
+
         this.product = product;
+        this.productName = productName;
         this.employee = employee;
         this.quantity = quantity;
         this.type = type;
@@ -23,9 +33,19 @@ public class Transaction {
     }
 
     // Constructor with ID
-    public Transaction(int id, Product product, Employee employee, int quantity, TransactionType type, LocalDate date, LocalTime time) {
+    public Transaction(
+            int id,
+            Product product,
+            String productName,
+            Employee employee,
+            int quantity,
+            TransactionType type,
+            LocalDate date,
+            LocalTime time) {
+
         this.id = id;
         this.product = product;
+        this.productName = productName;
         this.employee = employee;
         this.quantity = quantity;
         this.type = type;
@@ -46,4 +66,8 @@ public class Transaction {
     public LocalDate getDate() { return date; }
 
     public LocalTime getTime() { return time; }
+
+    public String getProductName() {
+        return productName;
+    }
 }

@@ -113,7 +113,7 @@ public class InventoryManager {
 
         TransactionType type = (quantity > 0) ? TransactionType.IN : TransactionType.OUT;
         int transactionQuantity = Math.abs(quantity);
-        Transaction transaction = new Transaction(product, employee, transactionQuantity, type, LocalDate.now(), LocalTime.now());
+        Transaction transaction = new Transaction(product, product.getName(), employee, transactionQuantity, type, LocalDate.now(), LocalTime.now());
         transactionDAO.add(transaction);
     }
 
@@ -168,7 +168,7 @@ public class InventoryManager {
             inventoryStockDAO.removeLocation(product.getId(), sourceLocationId);
         }
 
-        Transaction transaction = new Transaction(product, employee, quantity, TransactionType.MOVE, LocalDate.now(), LocalTime.now());
+        Transaction transaction = new Transaction(product, product.getName(), employee, quantity, TransactionType.MOVE, LocalDate.now(), LocalTime.now());
         transactionDAO.add(transaction);
     }
     public void removeProduct(Product product) {

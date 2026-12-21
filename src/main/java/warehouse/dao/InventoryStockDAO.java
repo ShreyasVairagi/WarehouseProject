@@ -1,5 +1,6 @@
 package warehouse.dao;
 
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 import warehouse.model.InventoryStock;
 import warehouse.model.Product;
@@ -18,9 +19,11 @@ import javax.sql.DataSource;
 public class InventoryStockDAO {
 
     private final DataSource dataSource;
+    private final JdbcTemplate jdbcTemplate;
 
-    public InventoryStockDAO(DataSource dataSource) {
+    public InventoryStockDAO(DataSource dataSource, JdbcTemplate jdbcTemplate) {
         this.dataSource = dataSource;
+        this.jdbcTemplate = jdbcTemplate;
     }
 
     public boolean addProductToLocation(int productId, String locationId, int quantity) {
@@ -117,33 +120,12 @@ public class InventoryStockDAO {
 
     public boolean removeLocation(int productId, String locationId) {
         String sql = "DELETE FROM product_location WHERE product_id = ? AND locationid = ?";
-
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
-
-            pstmt.setInt(1, productId);
-            pstmt.setString(2, locationId);
-
-            return pstmt.executeUpdate() > 0;
-        } catch (SQLException e) {
-            e.printStackTrace();
-            return false;
-        }
+        return jdbcTemplate.update(sql, productId, locationId) > 0;
     }
 
-    public boolean removeLocation(int productId) {
+    public void removeLocation(int productId) {
         String sql = "DELETE FROM product_location WHERE product_id = ?";
-
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
-
-            pstmt.setInt(1, productId);
-
-            return pstmt.executeUpdate() > 0;
-        } catch (SQLException e) {
-            e.printStackTrace();
-            return false;
-        }
+        jdbcTemplate.update(sql, productId);
     }
 
     public boolean locationExists(String locationId) {
@@ -226,6 +208,16 @@ public class InventoryStockDAO {
         }
 
         return 0;
+    }
+
+    public boolean hasNonZeroStockForProduct(int productId) {
+        String sql = "SELECT EXISTS (" +
+                "SELECT 1 FROM product_location " +
+                "WHERE product_id = ? AND quantity <> 0" +
+                ")";
+
+        Boolean exists = jdbcTemplate.queryForObject(sql, Boolean.class, productId);
+        return Boolean.TRUE.equals(exists);
     }
 
 

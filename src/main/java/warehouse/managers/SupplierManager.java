@@ -13,13 +13,13 @@ public class SupplierManager {
     }
 
     public void addSupplier(Supplier supplier) {
-        if (supplier == null) {
-            throw new IllegalArgumentException("Supplier cannot be null.");
-        }
-        boolean success = supplierDAO.add(supplier);
-        if (!success) {
-            throw new RuntimeException("Failed to add supplier to the database.");
-        }
+//        if (supplier == null) {
+//            throw new IllegalArgumentException("Supplier cannot be null.");
+//        }
+//        boolean success = supplierDAO.add(supplier);
+//        if (!success) {
+//            throw new RuntimeException("Failed to add supplier to the database.");
+//        }
     }
 
     public Supplier findSupplier(int id) {
@@ -31,17 +31,17 @@ public class SupplierManager {
     }
 
     public void updateSupplier(Supplier updatedSupplier) {
-        if (updatedSupplier == null) {
-            throw new IllegalArgumentException("Supplier cannot be null.");
-        }
-        Supplier existing = supplierDAO.findSingleSupplier(updatedSupplier.getId());
-        if (existing == null) {
-            throw new IllegalArgumentException("Supplier not found!");
-        }
-        boolean success = supplierDAO.update(updatedSupplier);
-        if (!success) {
-            throw new RuntimeException("Failed to update supplier.");
-        }
+//        if (updatedSupplier == null) {
+//            throw new IllegalArgumentException("Supplier cannot be null.");
+//        }
+//        Supplier existing = supplierDAO.findSingleSupplier(updatedSupplier.getId());
+//        if (existing == null) {
+//            throw new IllegalArgumentException("Supplier not found!");
+//        }
+//        boolean success = supplierDAO.update(updatedSupplier);
+//        if (!success) {
+//            throw new RuntimeException("Failed to update supplier.");
+//        }
     }
 
     public void removeSupplier(int id) {
