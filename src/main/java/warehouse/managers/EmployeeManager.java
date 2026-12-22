@@ -16,13 +16,13 @@ public class EmployeeManager {
     }
 
     public void addEmployee(Employee employee) {
-        if (employee == null) {
-            throw new IllegalArgumentException("Employee cannot be null.");
-        }
-        boolean success = employeeDAO.add(employee);
-        if (!success) {
-            throw new RuntimeException("Failed to add employee to the database.");
-        }
+//        if (employee == null) {
+//            throw new IllegalArgumentException("Employee cannot be null.");
+//        }
+//        boolean success = employeeDAO.add(employee);
+//        if (!success) {
+//            throw new RuntimeException("Failed to add employee to the database.");
+//        }
     }
 
     public Employee findEmployee(int id) {
@@ -34,17 +34,17 @@ public class EmployeeManager {
     }
 
     public void updateEmployee(Employee updatedEmployee) {
-        if (updatedEmployee == null) {
-            throw new IllegalArgumentException("Employee cannot be null.");
-        }
-        Employee existing = employeeDAO.findSingleEmployee(updatedEmployee.getId());
-        if (existing == null) {
-            throw new IllegalArgumentException("Employee not found!");
-        }
-        boolean success = employeeDAO.update(updatedEmployee);
-        if (!success) {
-            throw new RuntimeException("Failed to update employee.");
-        }
+//        if (updatedEmployee == null) {
+//            throw new IllegalArgumentException("Employee cannot be null.");
+//        }
+//        Employee existing = employeeDAO.findSingleEmployee(updatedEmployee.getId());
+//        if (existing == null) {
+//            throw new IllegalArgumentException("Employee not found!");
+//        }
+//        boolean success = employeeDAO.update(updatedEmployee);
+//        if (!success) {
+//            throw new RuntimeException("Failed to update employee.");
+//        }
     }
 
     public void removeEmployee(int id) {

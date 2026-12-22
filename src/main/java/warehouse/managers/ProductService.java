@@ -7,6 +7,7 @@ import warehouse.dao.SupplierDAO;
 import warehouse.dto.ProductResponse;
 import warehouse.exceptions.ProductDeletionConflictException;
 import warehouse.exceptions.ProductNotFoundException;
+import warehouse.exceptions.SupplierNotFoundException;
 import warehouse.model.Product;
 import warehouse.model.Supplier;
 import org.springframework.transaction.annotation.Transactional;
@@ -56,11 +57,18 @@ public class ProductService {
     }
 
     public ProductResponse addProduct(Product product) {
+        if (product == null) {
+            throw new IllegalArgumentException("Product must not be null");
+        }
+        if (product.getSupplier() == null || product.getSupplier().getId() <= 0) {
+            throw new IllegalArgumentException("Supplier must not be null");
+        }
 
-        Supplier supplier = supplierDAO.findSingleSupplier(product.getSupplier().getId());
+        int supplierId = product.getSupplier().getId();
+        Supplier supplier = supplierDAO.findSingleSupplier(supplierId);
 
         if (supplier == null) {
-            throw new IllegalArgumentException("Supplier does not exist.");
+            throw new SupplierNotFoundException("Supplier with ID " + supplierId + " not found.");
         }
 
         Product productObject = new Product(

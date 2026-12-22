@@ -71,4 +71,20 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(body);
     }
 
+    @ExceptionHandler(EmployeeNotFoundException.class)
+    public ResponseEntity<ErrorResponse> handleEmployeeNotFoundException(EmployeeNotFoundException e) {
+        ErrorResponse body = new ErrorResponse("Not Found", e.getMessage(), 404);
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(body);
+    }
+
+    @ExceptionHandler(EmployeeDeletionConflictException.class)
+    public ResponseEntity<ErrorResponse> handleEmployeeDeletionConflict(EmployeeDeletionConflictException ex) {
+        ErrorResponse body = new ErrorResponse(
+                "Conflict",
+                ex.getMessage(),
+                409
+        );
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(body);
+    }
+
 }

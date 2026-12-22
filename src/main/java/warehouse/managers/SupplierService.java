@@ -54,13 +54,7 @@ public class SupplierService {
             throw new SupplierNotFoundException("Supplier with ID " + supplierId + " not found.");
         }
 
-        return new SupplierResponse(
-                supplier.getId(),
-                supplier.getName(),
-                supplier.getEmail(),
-                supplier.getPhone(),
-                supplier.getAddress()
-        );
+        return mapToResponse(supplier);
     }
 
     public SupplierResponse addSupplier(Supplier supplier) {
@@ -83,8 +77,7 @@ public class SupplierService {
         }
         Supplier existing = supplierDAO.findSingleSupplier(updatedSupplier.getId());
         if (existing == null) {
-            throw new SupplierNotFoundException("Supplier not found!");
-        }
+            throw new SupplierNotFoundException("Supplier with ID " + updatedSupplier.getId() + " not found.");        }
         int generatedID = supplierDAO.update(updatedSupplier);
 
         return new SupplierResponse(
