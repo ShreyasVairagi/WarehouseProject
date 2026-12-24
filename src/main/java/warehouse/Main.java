@@ -1,12 +1,8 @@
 package warehouse;
 
-import org.springframework.boot.SpringApplication;
-import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.stereotype.Component;
-import warehouse.dao.*;
-import warehouse.managers.EmployeeManager;
-import warehouse.managers.InventoryManager;
-import warehouse.managers.SupplierManager;
+import warehouse.dto.*;
+import warehouse.services.*;
 import warehouse.model.*;
 
 import java.util.List;
@@ -15,22 +11,23 @@ import java.util.List;
 public class Main {
 
 
-    private final ProductDAO productDAO;
-    private final InventoryManager inventoryManager;
-    private final SupplierManager supplierManager;
-    private final EmployeeManager employeeManager;
-    private final StorageLocationDAO storageLocationDAO;
+    private final EmployeeService employeeService;
+    private final InventoryStockService inventoryStockService;
+    private final ProductService productService;
+    private final TransactionService transactionService;
+    private final SupplierService supplierService;
 
-    public Main(ProductDAO productDAO,
-                InventoryManager inventoryManager,
-                SupplierManager supplierManager,
-                EmployeeManager employeeManager, StorageLocationDAO storageLocationDAO) {
+    public Main(EmployeeService employeeService,
+                InventoryStockService inventoryStockService,
+                ProductService productService,
+                TransactionService transactionService,
+                SupplierService supplierService) {
 
-        this.productDAO = productDAO;
-        this.inventoryManager = inventoryManager;
-        this.supplierManager = supplierManager;
-        this.employeeManager = employeeManager;
-        this.storageLocationDAO = storageLocationDAO;
+        this.employeeService = employeeService;
+        this.inventoryStockService = inventoryStockService;
+        this.productService = productService;
+        this.transactionService = transactionService;
+        this.supplierService = supplierService;
     }
 
     public void start() {
@@ -52,7 +49,7 @@ public class Main {
             int choice = util.integerValidator("Enter your choice: ");
 
             switch (choice) {
-                //1. Product Management
+                // 1. Product Management
                 case 1:
                     boolean productMenu = true;
                     while (productMenu) {
@@ -98,50 +95,69 @@ public class Main {
                                 int userInputSupplierID;
                                 while (true) {
                                     userInputSupplierID = util.integerValidator("Enter Supplier id: ");
-                                    if (inventoryManager.supplierExists(userInputSupplierID)) {
+                                    if (supplierService.supplierExists(userInputSupplierID)) {
                                         break;
                                     }
                                     System.out.println("Error: Supplier ID " + userInputSupplierID + " does not exist. Please enter a valid supplier ID.");
                                 }
+
                                 Supplier sp = new Supplier(userInputSupplierID);
-                                Product product = new Product(userInputName, userInputDescription, userInputBuyPrice, userInputSellPrice, userInputStockQuantity, sp);
-                                inventoryManager.addProduct(product);
+                                Product product = new Product(
+                                        userInputName,
+                                        userInputDescription,
+                                        userInputBuyPrice,
+                                        userInputSellPrice,
+                                        userInputStockQuantity,
+                                        sp
+                                );
+
+                                try {
+                                    ProductResponse created = productService.addProduct(product);
+                                    System.out.println("Product added successfully! (ID: " + created.getId() + ")");
+                                } catch (Exception e) {
+                                    System.out.println("Error: " + e.getMessage());
+                                }
                                 break;
 
                             case 2:
                                 int findId = util.integerValidator("Enter Product ID");
-
                                 try {
-                                    Product foundProduct = inventoryManager.findProduct(findId);
+                                    ProductResponse foundProduct = productService.findProduct(findId);
                                     System.out.println("\n--- Product Details ---");
                                     System.out.println("Product ID   : " + foundProduct.getId());
                                     System.out.println("Product Name : " + foundProduct.getName());
                                     System.out.println("Description  : " + foundProduct.getDescription());
-                                    System.out.println("Supplier     : " + foundProduct.getSupplier());
+                                    System.out.println("Buy Price    : £" + String.format("%.2f", foundProduct.getBuyPrice()));
+                                    System.out.println("Sell Price   : £" + String.format("%.2f", foundProduct.getSellPrice()));
+                                    System.out.println("Min Stock    : " + foundProduct.getMinimumStock());
+                                    System.out.println("Supplier     : " + foundProduct.getSupplierName()
+                                            + " (ID: " + foundProduct.getSupplierId() + ")");
                                 } catch (Exception e) {
-                                    System.out.println(e.getMessage());
+                                    System.out.println("Error: " + e.getMessage());
                                 }
                                 break;
+
                             case 3:
                                 int removeId = util.integerValidator("Enter Product ID to remove");
                                 try {
-                                    Product existingProduct = inventoryManager.findProduct(removeId); // Uses manager!
-                                    inventoryManager.removeProduct(existingProduct);
+                                    productService.deleteProduct(removeId);
                                     System.out.println("Product removed successfully!");
                                 } catch (Exception e) {
-                                    System.out.println(e.getMessage());
+                                    System.out.println("Error: " + e.getMessage());
                                 }
                                 break;
+
                             case 4:
                                 productMenu = false;
                                 break;
+
                             default:
                                 System.out.println("Invalid choice. Please choose between 1 and 4.");
                         }
                     }
                     break;
 
-                //2. Stock Control
+                // 2. Stock Control
                 case 2:
                     boolean stockMenu = true;
                     while (stockMenu) {
@@ -157,18 +173,24 @@ public class Main {
                                 int viewPId = util.integerValidator("Enter Product ID to view stock");
 
                                 try {
-                                    List<InventoryStock> stockList = inventoryManager.viewStockForProduct(viewPId);
+                                    List<InventoryStockResponse> stockList = inventoryStockService.viewStockForProduct(viewPId);
 
                                     if (stockList.isEmpty()) {
                                         System.out.println("No stock locations found for Product ID " + viewPId);
                                     } else {
                                         System.out.println("\n--- Stock Locations Report ---");
                                         int totalStock = 0;
-                                        for (InventoryStock stock : stockList) {
-                                            System.out.println("Location ID: " + stock.getLocation().getLocationID()
-                                                    + " | Aisle: " + stock.getLocation().getAisle()
-                                                    + " | Shelf: " + stock.getLocation().getShelf()
-                                                    + " | Bin: " + stock.getLocation().getBin()
+                                        for (InventoryStockResponse stock : stockList) {
+                                            String locationId = stock.getLocationId();
+                                            String[] parts = locationId != null ? locationId.split("-") : new String[0];
+                                            String aisle = parts.length > 0 ? parts[0] : "?";
+                                            String shelf = parts.length > 1 ? parts[1] : "?";
+                                            String bin = parts.length > 2 ? parts[2] : "?";
+
+                                            System.out.println("Location ID: " + locationId
+                                                    + " | Aisle: " + aisle
+                                                    + " | Shelf: " + shelf
+                                                    + " | Bin: " + bin
                                                     + " | Quantity: " + stock.getQuantity());
                                             totalStock += stock.getQuantity();
                                         }
@@ -178,97 +200,77 @@ public class Main {
                                     System.out.println("Error: " + e.getMessage());
                                 }
                                 break;
+
                             case 2:
                                 int employeeId = util.integerValidator("Enter your employee id");
                                 int pId = util.integerValidator("Enter Product ID");
                                 int qty = util.integerValidator("Enter quantity adjustment (+ to add, - to reduce)");
 
+                                if (qty == 0) {
+                                    System.out.println("Quantity adjustment cannot be zero.");
+                                    break;
+                                }
+
                                 try {
-                                    Product product = inventoryManager.findProduct(pId);
-                                    List<InventoryStock> existingQuantities = inventoryManager.viewStockForProduct(pId);
+                                    ProductResponse product = productService.findProduct(pId);
+                                    List<InventoryStockResponse> existingQuantities = inventoryStockService.viewStockForProduct(pId);
 
                                     String locationId = null;
-
-                                    if (existingQuantities.isEmpty() && qty > 0) {
+                                    if (qty > 0 && existingQuantities.isEmpty()) {
                                         System.out.println("Product has no assigned stock locations.");
-                                        while (true) {
-                                            locationId = util.emptyStringValidator("Enter storage location ID for these items: ");
-                                            if (inventoryManager.locationExists(locationId)) {
-                                                break;
-                                            }
-                                            System.out.println("Error: Location ID does not exist. Please try again.");
-                                        }
+                                        locationId = util.emptyStringValidator("Enter storage location ID for these items: ");
+                                    } else if (qty > 0) {
+                                        String preferred = util.emptyStringValidator("Enter preferred location ID (or leave blank for auto): ");
+                                        locationId = preferred.isBlank() ? null : preferred;
                                     }
 
-                                    while (true) {
-                                        try {
-                                            inventoryManager.adjustStock(product, qty, employeeId, locationId);
-                                            System.out.println("Stock adjusted successfully!");
-                                            break;
-                                        } catch (IllegalStateException e) {
-                                            if (e.getMessage().startsWith("OVERFLOW_LOCATION_REQUIRED")) {
-                                                System.out.println("Existing locations are full! Additional storage location needed.");
-                                                while (true) {
-                                                    locationId = util.emptyStringValidator("Enter new storage location ID for remaining items: ");
-                                                    if (inventoryManager.locationExists(locationId)) {
-                                                        break;
-                                                    }
-                                                    System.out.println("Error: Location ID does not exist. Please try again.");
-                                                }
-                                            } else {
-                                                System.out.println("Error: " + e.getMessage());
-                                                break;
-                                            }
-                                        } catch (IllegalArgumentException e) {
-                                            System.out.println(e.getMessage());
-                                            break;
-                                        }
-                                    }
+                                    List<InventoryStockResponse> updated = (qty > 0)
+                                            ? inventoryStockService.receiveStock(pId, qty, employeeId, locationId)
+                                            : inventoryStockService.dispatchStock(pId, Math.abs(qty), employeeId, locationId);
+
+                                    System.out.println("Stock adjusted successfully! Updated locations: " + updated.size());
                                 } catch (Exception e) {
-                                    System.out.println(e.getMessage());
+                                    System.out.println("Error: " + e.getMessage());
                                 }
                                 break;
+
                             case 3:
                                 int movePId = util.integerValidator("Enter Product ID");
                                 try {
-                                    Product existingProduct = inventoryManager.findProduct(movePId);
+                                    ProductResponse existingProduct = productService.findProduct(movePId);
 
                                     int moveQty = util.integerValidator("Enter quantity to move");
-                                    while (moveQty <= 0){
+                                    while (moveQty <= 0) {
                                         moveQty = util.integerValidator("Enter quantity to move");
                                     }
 
                                     int employeeID = util.integerValidator("Enter your employee id");
-                                    Employee employee = employeeManager.findEmployee(employeeID);
-                                    if (employee == null) {
-                                        System.out.println("Error: Employee not found.");
-                                        break;
-                                    }
 
-                                    List<InventoryStock> stockList = inventoryManager.viewStockForProduct(movePId);
-
+                                    List<InventoryStockResponse> stockList = inventoryStockService.viewStockForProduct(movePId);
                                     if (stockList.isEmpty()) {
                                         System.out.println("This product has no stock assigned to any location.");
                                         break;
                                     }
 
                                     System.out.println("\nCurrent locations for " + existingProduct.getName() + ":");
-                                    for (InventoryStock stock : stockList) {
-                                        System.out.println("Location ID: " + stock.getLocation().getLocationID() + " | Quantity: " + stock.getQuantity());
+                                    for (InventoryStockResponse stock : stockList) {
+                                        System.out.println("Location ID: " + stock.getLocationId() + " | Quantity: " + stock.getQuantity());
                                     }
 
                                     String sourceLoc = util.emptyStringValidator("Enter source product location ID: ");
                                     String destLoc = util.emptyStringValidator("Enter destination location ID: ");
 
-                                    inventoryManager.moveProduct(existingProduct, moveQty, employee, sourceLoc, destLoc);
+                                    inventoryStockService.moveProduct(movePId, moveQty, employeeID, sourceLoc, destLoc);
                                     System.out.println("Product moved successfully from " + sourceLoc + " to " + destLoc + "!");
                                 } catch (Exception e) {
-                                    System.out.println(e.getMessage());
+                                    System.out.println("Error: " + e.getMessage());
                                 }
                                 break;
+
                             case 4:
                                 stockMenu = false;
                                 break;
+
                             default:
                                 System.out.println("Invalid choice.");
                         }
@@ -296,8 +298,8 @@ public class Main {
 
                                 Supplier newSupplier = new Supplier(name, phone, email, address);
                                 try {
-                                    supplierManager.addSupplier(newSupplier);
-                                    System.out.println("Supplier added successfully!");
+                                    SupplierResponse created = supplierService.addSupplier(newSupplier);
+                                    System.out.println("Supplier added successfully! (ID: " + created.getId() + ")");
                                 } catch (Exception e) {
                                     System.out.println("Error: " + e.getMessage());
                                 }
@@ -306,7 +308,7 @@ public class Main {
                             case 2:
                                 int findId = util.integerValidator("Enter ID");
                                 try {
-                                    Supplier supplier = supplierManager.findSupplier(findId);
+                                    SupplierResponse supplier = supplierService.findSupplier(findId);
                                     System.out.println("\n--- Supplier Details ---");
                                     System.out.println("ID: " + supplier.getId());
                                     System.out.println("Name: " + supplier.getName());
@@ -314,14 +316,14 @@ public class Main {
                                     System.out.println("Email: " + supplier.getEmail());
                                     System.out.println("Address: " + supplier.getAddress());
                                 } catch (Exception e) {
-                                    System.out.println(e.getMessage());
+                                    System.out.println("Error: " + e.getMessage());
                                 }
                                 break;
 
                             case 3:
                                 int updateId = util.integerValidator("Enter ID");
                                 try {
-                                    Supplier existing = supplierManager.findSupplier(updateId);
+                                    SupplierResponse existing = supplierService.findSupplier(updateId);
 
                                     String newName = util.emptyStringValidator("Enter new Name (current: " + existing.getName() + "): ");
                                     String newPhone = util.phoneValidator("Enter new Phone (current: " + existing.getPhone() + "): ");
@@ -329,20 +331,20 @@ public class Main {
                                     String newAddress = util.emptyStringValidator("Enter new Address (current: " + existing.getAddress() + "): ");
 
                                     Supplier updatedSupplier = new Supplier(updateId, newName, newPhone, newEmail, newAddress);
-                                    supplierManager.updateSupplier(updatedSupplier);
-                                    System.out.println("Supplier updated successfully!");
+                                    SupplierResponse updated = supplierService.updateSupplier(updatedSupplier);
+                                    System.out.println("Supplier updated successfully! (ID: " + updated.getId() + ")");
                                 } catch (Exception e) {
-                                    System.out.println(e.getMessage());
+                                    System.out.println("Error: " + e.getMessage());
                                 }
                                 break;
 
                             case 4:
                                 int removeId = util.integerValidator("Enter Supplier ID to remove");
                                 try {
-                                    supplierManager.removeSupplier(removeId);
+                                    supplierService.deleteSupplier(removeId);
                                     System.out.println("Supplier removed successfully!");
                                 } catch (Exception e) {
-                                    System.out.println(e.getMessage());
+                                    System.out.println("Error: " + e.getMessage());
                                 }
                                 break;
 
@@ -378,8 +380,8 @@ public class Main {
 
                                 Employee newEmployee = new Employee(name, email, phone, address, role);
                                 try {
-                                    employeeManager.addEmployee(newEmployee);
-                                    System.out.println("Employee added successfully!");
+                                    EmployeeResponse created = employeeService.addEmployee(newEmployee);
+                                    System.out.println("Employee added successfully! (ID: " + created.getId() + ")");
                                 } catch (Exception e) {
                                     System.out.println("Error: " + e.getMessage());
                                 }
@@ -388,7 +390,7 @@ public class Main {
                             case 2:
                                 int findId = util.integerValidator("Enter Employee ID to find");
                                 try {
-                                    Employee employee = employeeManager.findEmployee(findId);
+                                    EmployeeResponse employee = employeeService.findEmployee(findId);
                                     System.out.println("\n--- Employee Details ---");
                                     System.out.println("ID: " + employee.getId());
                                     System.out.println("Name: " + employee.getName());
@@ -397,14 +399,14 @@ public class Main {
                                     System.out.println("Address: " + employee.getAddress());
                                     System.out.println("Role: " + employee.getRole());
                                 } catch (Exception e) {
-                                    System.out.println(e.getMessage());
+                                    System.out.println("Error: " + e.getMessage());
                                 }
                                 break;
 
                             case 3:
                                 int updateId = util.integerValidator("Enter Employee ID to update");
                                 try {
-                                    Employee existing = employeeManager.findEmployee(updateId);
+                                    EmployeeResponse existing = employeeService.findEmployee(updateId);
 
                                     String newName = util.emptyStringValidator("Enter new Name (current: " + existing.getName() + "): ");
                                     String newEmail = util.emptyStringValidator("Enter new Email (current: " + existing.getEmail() + "): ");
@@ -413,20 +415,20 @@ public class Main {
                                     Role newRole = util.enumValidator(Role.class, "Enter new Role");
 
                                     Employee updatedEmployee = new Employee(updateId, newName, newEmail, newPhone, newAddress, newRole);
-                                    employeeManager.updateEmployee(updatedEmployee);
-                                    System.out.println("Employee updated successfully!");
+                                    EmployeeResponse updated = employeeService.updateEmployee(updatedEmployee);
+                                    System.out.println("Employee updated successfully! (ID: " + updated.getId() + ")");
                                 } catch (Exception e) {
-                                    System.out.println(e.getMessage());
+                                    System.out.println("Error: " + e.getMessage());
                                 }
                                 break;
 
                             case 4:
                                 int removeId = util.integerValidator("Enter Employee ID to remove");
                                 try {
-                                    employeeManager.removeEmployee(removeId);
+                                    employeeService.removeEmployee(removeId);
                                     System.out.println("Employee removed successfully!");
                                 } catch (Exception e) {
-                                    System.out.println(e.getMessage());
+                                    System.out.println("Error: " + e.getMessage());
                                 }
                                 break;
 
@@ -440,7 +442,7 @@ public class Main {
                     }
                     break;
 
-                //5. Reports
+                // 5. Reports
                 case 5:
                     boolean reportMenu = true;
                     while (reportMenu) {
@@ -454,25 +456,26 @@ public class Main {
                         switch (subChoice) {
                             case 1:
                                 try {
-                                    List<InventoryManager.LowStockItem> lowStockItems = inventoryManager.getLowStockProducts();
+                                    List<InventoryStockResponse> lowStockItems = inventoryStockService.getLowStockResponses();
 
                                     System.out.println("\n--- Low Stock Report ---");
                                     if (lowStockItems.isEmpty()) {
                                         System.out.println("All products are sufficiently stocked!");
                                     } else {
-                                        for (InventoryManager.LowStockItem item : lowStockItems) {
-                                            System.out.println("Product: " + item.getProduct().getName()
-                                                    + " | Current Stock: " + item.getTotalQuantity()
-                                                    + " | Minimum Required: " + item.getProduct().getMinimumStock());
+                                        for (InventoryStockResponse item : lowStockItems) {
+                                            System.out.println("Product ID: " + item.getProductId()
+                                                    + " | Location: " + item.getLocationId()
+                                                    + " | Quantity: " + item.getQuantity());
                                         }
                                     }
                                 } catch (Exception e) {
                                     System.out.println("Error: " + e.getMessage());
                                 }
                                 break;
+
                             case 2:
                                 try {
-                                    double totalValue = inventoryManager.calculateInventoryValue();
+                                    double totalValue = inventoryStockService.calculateInventoryValue();
 
                                     System.out.println("\n--- Inventory Value Report ---");
                                     System.out.println("Total Inventory Value: £" + String.format("%.2f", totalValue));
@@ -480,32 +483,35 @@ public class Main {
                                     System.out.println("Error: " + e.getMessage());
                                 }
                                 break;
-                            case 3: // (Update your case number to match your menu)
+
+                            case 3:
                                 int histPId = util.integerValidator("Enter Product ID for history");
 
                                 try {
-                                    List<Transaction> history = inventoryManager.getProductTransactionHistory(histPId);
+                                    List<TransactionResponse> history = transactionService.getTransactionsByProductId(histPId);
 
                                     System.out.println("\n--- Transaction History Report ---");
                                     if (history.isEmpty()) {
                                         System.out.println("No transaction history found for this product.");
                                     } else {
-                                        for (Transaction transaction : history) {
-                                            System.out.println("ID: " + transaction.getId() +
-                                                    " | Date: " + transaction.getDate() +
-                                                    " | Time: " + transaction.getTime() +
-                                                    " | Type: " + transaction.getType() +
-                                                    " | Qty: " + transaction.getQuantity() +
-                                                    " | Employee: " + transaction.getEmployee().getName());
+                                        for (TransactionResponse transaction : history) {
+                                            System.out.println("ID: " + transaction.getId()
+                                                    + " | Date: " + transaction.getDate()
+                                                    + " | Time: " + transaction.getTime()
+                                                    + " | Type: " + transaction.getType()
+                                                    + " | Qty: " + transaction.getQuantity()
+                                                    + " | Employee ID: " + transaction.getEmployeeId());
                                         }
                                     }
                                 } catch (Exception e) {
                                     System.out.println("Error: " + e.getMessage());
                                 }
                                 break;
+
                             case 4:
                                 reportMenu = false;
                                 break;
+
                             default:
                                 System.out.println("Invalid choice.");
                         }

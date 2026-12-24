@@ -12,110 +12,129 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import javax.sql.DataSource;
 
 @Repository
 public class InventoryStockDAO {
 
-    private final DataSource dataSource;
     private final JdbcTemplate jdbcTemplate;
 
-    public InventoryStockDAO(DataSource dataSource, JdbcTemplate jdbcTemplate) {
-        this.dataSource = dataSource;
+    public InventoryStockDAO(JdbcTemplate jdbcTemplate) {
         this.jdbcTemplate = jdbcTemplate;
     }
 
-    public boolean addProductToLocation(int productId, String locationId, int quantity) {
-        String sql = "INSERT INTO product_location (product_id, locationid, quantity) VALUES (?, ?, ?) " +
-                "ON CONFLICT (product_id, locationid) DO UPDATE SET quantity = product_location.quantity + ?";
+    private InventoryStock mapStockRow(ResultSet rs, Product product) throws SQLException {
+        StorageLocation location = new StorageLocation(
+                rs.getString("locationid"),
+                rs.getInt("aisle"),
+                rs.getString("shelf").charAt(0),
+                rs.getInt("bin"),
+                rs.getInt("capacity")
+        );
 
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
-
-            pstmt.setInt(1, productId);
-            pstmt.setString(2, locationId);
-            pstmt.setInt(3, quantity);
-            pstmt.setInt(4, quantity);
-
-            pstmt.executeUpdate();
-            return true;
-
-        } catch (SQLException e) {
-            System.out.println("Error adding product to location: " + e.getMessage());
-            return false;
-        }
+        return new InventoryStock(product, location, rs.getInt("quantity"));
     }
 
-    public boolean updateQuantity(int productId, String locationId, int quantityChange) {
-        String sql = "UPDATE product_location SET quantity = quantity + ? WHERE product_id = ? AND locationid = ?";
-
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
-
-            pstmt.setInt(1, quantityChange);
-            pstmt.setInt(2, productId);
-            pstmt.setString(3, locationId);
-
-            return pstmt.executeUpdate() > 0;
-        } catch (SQLException e) {
-            e.printStackTrace();
-            return false;
-        }
+    private InventoryStock mapStockRow(ResultSet rs, Product product, StorageLocation location) throws SQLException {
+        return new InventoryStock(product, location, rs.getInt("quantity"));
     }
 
-    public double getTotalInventoryValue() {
-        String query = "SELECT SUM(pl.quantity * p.buyprice) AS total_value " +
+    public List<InventoryStock> viewAllStock() {
+        String sql = "SELECT pl.product_id, pl.locationid, pl.quantity, " +
+                "s.aisle, s.shelf, s.bin, s.capacity " +
                 "FROM product_location pl " +
-                "JOIN product p ON pl.product_id = p.productid";
+                "JOIN storage_location s ON pl.locationid = s.locationid";
 
-        double totalValue = 0.0;
-
-        try (Connection con = dataSource.getConnection();
-             PreparedStatement pstmt = con.prepareStatement(query);
-             ResultSet rs = pstmt.executeQuery()) {
-
-            if (rs.next()) {
-                totalValue = rs.getDouble("total_value");
-            }
-        } catch (SQLException e) {
-            e.printStackTrace();
-        }
-        return totalValue;
+        return jdbcTemplate.query(sql, (rs, rowNum) -> {
+            Product product = new Product(rs.getInt("product_id"));
+            return mapStockRow(rs, product);
+        });
     }
 
     public List<InventoryStock> findStockForProduct(Product product) {
-        String query = "SELECT pl.locationid, pl.quantity, s.aisle, s.shelf, s.bin, s.capacity " +
+        String sql = "SELECT pl.locationid, pl.quantity, s.aisle, s.shelf, s.bin, s.capacity " +
                 "FROM product_location pl " +
                 "JOIN storage_location s ON pl.locationid = s.locationid " +
                 "WHERE pl.product_id = ?";
 
-        List<InventoryStock> stockList = new ArrayList<>();
+        return jdbcTemplate.query(sql, (rs, rowNum) -> mapStockRow(rs, product), product.getId());
+    }
 
-        try (Connection con = dataSource.getConnection();
-             PreparedStatement pstmt = con.prepareStatement(query)) {
-            pstmt.setInt(1, product.getId());
-            try (ResultSet rs = pstmt.executeQuery()) {
-                while (rs.next()) {
-                    String locationId = rs.getString("locationid");
-                    int aisle = rs.getInt("aisle");
-                    char shelf = rs.getString("shelf").charAt(0);
-                    int bin = rs.getInt("bin");
-                    int capacity = rs.getInt("capacity");
+    public Map<Integer, List<InventoryStock>> findAllStockGroupedByProductId() {
+        String sql = """
+            SELECT product_id, locationid, quantity
+            FROM product_location
+            ORDER BY product_id, locationid
+            """;
 
-                    StorageLocation location = new StorageLocation(locationId, aisle, shelf, bin, capacity);
+        Map<Integer, List<InventoryStock>> stockByProductId = new LinkedHashMap<>();
 
-                    int quantity = rs.getInt("quantity");
+        jdbcTemplate.query(sql, rs -> {
+            int productId = rs.getInt("product_id");
+            String locationId = rs.getString("locationid");
+            int quantity = rs.getInt("quantity");
 
-                    InventoryStock stockRecord = new InventoryStock(product, location, quantity);
-                    stockList.add(stockRecord);
-                }
-            }
-        } catch (SQLException e) {
-            e.printStackTrace();
-        }
+            StorageLocation location = new StorageLocation(locationId, 0, ' ', 0, 0);
+            InventoryStock stock = new InventoryStock(
+                    new Product(productId),
+                    location,
+                    quantity
+            );
 
-        return stockList;
+            stockByProductId
+                    .computeIfAbsent(productId, k -> new ArrayList<>())
+                    .add(stock);
+        });
+
+        return stockByProductId;
+    }
+
+
+    public List<InventoryStock> stockAtLocation(StorageLocation storageLocation) {
+        String sql = "SELECT pl.product_id, pl.locationid, pl.quantity " +
+                "FROM product_location pl " +
+                "WHERE pl.locationid = ?";
+
+        return jdbcTemplate.query(sql, (rs, rowNum) -> {
+            Product product = new Product(rs.getInt("product_id"));
+            return mapStockRow(rs, product, storageLocation);
+        }, storageLocation.getLocationID());
+    }
+
+    public boolean addProductToLocation(int productId, String locationId, int quantity) {
+        String sql = """
+            INSERT INTO product_location (product_id, locationid, quantity)
+            VALUES (?, ?, ?)
+            ON CONFLICT (product_id, locationid)
+            DO UPDATE SET quantity = product_location.quantity + EXCLUDED.quantity
+            """;
+
+        int rows = jdbcTemplate.update(sql, productId, locationId, quantity);
+        return rows > 0;
+    }
+
+    public boolean updateQuantity(int productId, String locationId, int quantityChange) {
+        String sql = """
+            UPDATE product_location
+            SET quantity = quantity + ?
+            WHERE product_id = ? AND locationid = ?
+            """;
+
+        return jdbcTemplate.update(sql, quantityChange, productId, locationId) > 0;
+    }
+
+    public double getTotalInventoryValue() {
+        String sql = """
+            SELECT COALESCE(SUM(pl.quantity * p.buyprice), 0)
+            FROM product_location pl
+            JOIN product p ON pl.product_id = p.productid
+            """;
+
+        Double total = jdbcTemplate.queryForObject(sql, Double.class);
+        return total != null ? total : 0.0;
     }
 
     public boolean removeLocation(int productId, String locationId) {
@@ -129,85 +148,40 @@ public class InventoryStockDAO {
     }
 
     public boolean locationExists(String locationId) {
-        String sql = "SELECT 1 FROM storage_location WHERE locationid = ?";
+        String sql = "SELECT EXISTS(SELECT 1 FROM storage_location WHERE locationid = ?)";
 
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
-
-            pstmt.setString(1, locationId);
-
-            try (ResultSet rs = pstmt.executeQuery()) {
-                return rs.next();
-            }
-
-        } catch (SQLException e) {
-            System.out.println("Error checking location existence: " + e.getMessage());
-            return false;
-        }
+        Boolean exists = jdbcTemplate.queryForObject(sql, Boolean.class, locationId);
+        return Boolean.TRUE.equals(exists);
     }
 
     public int getQuantityForProductAndLocation(int productId, String locationId) {
         String sql = "SELECT quantity FROM product_location WHERE product_id = ? AND locationid = ?";
 
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
-
-            pstmt.setInt(1, productId);
-            pstmt.setString(2, locationId);
-
-            try (ResultSet rs = pstmt.executeQuery()) {
-                if (rs.next()) {
-                    return rs.getInt("quantity");
-                }
-            }
-
-        } catch (SQLException e) {
-            System.out.println("Error getting quantity for product and location: " + e.getMessage());
-        }
-
-        return 0;
+        List<Integer> quantities = jdbcTemplate.query(
+                sql,
+                (rs, rowNum) -> rs.getInt("quantity"),
+                productId,
+                locationId
+        );
+        return quantities.isEmpty() ? 0 : quantities.get(0);
     }
 
     public int getTotalStockAtLocation(String locationId) {
         String sql = "SELECT COALESCE(SUM(quantity), 0) FROM product_location WHERE locationid = ?";
 
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
-
-            pstmt.setString(1, locationId);
-
-            try (ResultSet rs = pstmt.executeQuery()) {
-                if (rs.next()) {
-                    return rs.getInt(1);
-                }
-            }
-
-        } catch (SQLException e) {
-            System.out.println("Error getting total stock at location: " + e.getMessage());
-        }
-
-        return 0;
+        Integer total = jdbcTemplate.queryForObject(sql, Integer.class, locationId);
+        return total != null ? total : 0;
     }
 
     public int getLocationCapacity(String locationId) {
         String sql = "SELECT capacity FROM storage_location WHERE locationid = ?";
 
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
-
-            pstmt.setString(1, locationId);
-
-            try (ResultSet rs = pstmt.executeQuery()) {
-                if (rs.next()) {
-                    return rs.getInt("capacity");
-                }
-            }
-
-        } catch (SQLException e) {
-            System.out.println("Error getting location capacity: " + e.getMessage());
-        }
-
-        return 0;
+        List<Integer> capacities = jdbcTemplate.query(
+                sql,
+                (rs, rowNum) -> rs.getInt("capacity"),
+                locationId
+        );
+        return capacities.isEmpty() ? 0 : capacities.get(0);
     }
 
     public boolean hasNonZeroStockForProduct(int productId) {

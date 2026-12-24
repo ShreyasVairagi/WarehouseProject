@@ -1,151 +1,138 @@
 package warehouse.dao;
 
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
 import warehouse.model.Employee;
 import warehouse.model.Product;
 import warehouse.model.Transaction;
 import warehouse.model.TransactionType;
 
-import javax.sql.DataSource;
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.util.ArrayList;
+import java.sql.Date;
+import java.sql.Time;
 import java.util.List;
 
 @Repository
 public class TransactionDAO {
 
-    private final DataSource dataSource;
+    private final JdbcTemplate jdbcTemplate;
 
-    public TransactionDAO(DataSource dataSource) {
-        this.dataSource = dataSource;
+    public TransactionDAO(JdbcTemplate jdbcTemplate) {
+        this.jdbcTemplate = jdbcTemplate;
     }
+
+    private static final RowMapper<Transaction> TRANSACTION_ROW_MAPPER = (rs, rowNum) -> {
+        int rawProductId = rs.getInt("productid");
+        Product product = rs.wasNull() ? null : new Product(rawProductId);
+        String productName = rs.getString("product_name");
+        Employee employee = new Employee(rs.getInt("employeeid"));
+
+        Date date = rs.getDate("date");
+        Time time = rs.getTime("time");
+
+        return new Transaction(
+                rs.getInt("transactionid"),
+                product,
+                productName,
+                employee,
+                rs.getInt("quantity"),
+                TransactionType.valueOf(rs.getString("type").toUpperCase()),
+                date != null ? date.toLocalDate() : null,
+                time != null ? time.toLocalTime() : null
+        );
+    };
 
     // ADD
     public boolean add(Transaction transaction) {
-        String query = "INSERT INTO Transaction (productid, product_name, employeeid, type, quantity, date, time) VALUES (?, ?, ?, ?, ?, ?, ?);";
-        try (Connection con = dataSource.getConnection();
-             PreparedStatement pstmt = con.prepareStatement(query)) {
+        String sql = """
+                INSERT INTO "transaction" (productid, product_name, employeeid, type, quantity, date, time)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """;
 
-            Product product = transaction.getProduct();
-            pstmt.setInt(1, product.getId());
-            pstmt.setString(2, transaction.getProductName());
-            pstmt.setInt(3, transaction.getEmployee().getId());
-            pstmt.setString(4, transaction.getType().name());
-            pstmt.setInt(5, transaction.getQuantity());
-            pstmt.setObject(6, transaction.getDate());
-            pstmt.setObject(7, transaction.getTime());
+        Integer productId = transaction.getProduct() != null ? transaction.getProduct().getId() : null;
+        int employeeId = transaction.getEmployee().getId();
 
-            return pstmt.executeUpdate() > 0;
-        } catch (SQLException e) {
-            e.printStackTrace();
-            return false;
-        }
+        int rows = jdbcTemplate.update(
+                sql,
+                productId,
+                transaction.getProductName(),
+                employeeId,
+                transaction.getType().name(),
+                transaction.getQuantity(),
+                transaction.getDate(),
+                transaction.getTime()
+        );
+        return rows > 0;
     }
 
     // READ ALL
     public List<Transaction> viewAllTransactions() {
-        List<Transaction> transactions = new ArrayList<>();
-        String query = "SELECT * FROM Transaction";
-        try (Connection con = dataSource.getConnection();
-             PreparedStatement stmt = con.prepareStatement(query);
-             ResultSet rs = stmt.executeQuery()) {
-
-            while (rs.next()) {
-                int productId = rs.getInt("productid");
-                Product product = rs.wasNull() ? null : new Product(productId);
-                String productName = rs.getString("product_name");
-                Employee employee = new Employee(rs.getInt("employeeid"));
-
-                Transaction transaction = new Transaction(
-                        rs.getInt("transactionid"),
-                        product,
-                        productName,
-                        employee,
-                        rs.getInt("quantity"),
-                        TransactionType.valueOf(rs.getString("type").toUpperCase()),
-                        rs.getDate("date").toLocalDate(),
-                        rs.getTime("time").toLocalTime()
-                );
-
-                transactions.add(transaction);
-            }
-        } catch (SQLException e) {
-            e.printStackTrace();
-        }
-        return transactions;
+        String sql = """
+                SELECT transactionid, productid, product_name, employeeid, type, quantity, date, time
+                FROM "transaction"
+                ORDER BY transactionid DESC
+                """;
+        return jdbcTemplate.query(sql, TRANSACTION_ROW_MAPPER);
     }
 
     public List<Transaction> getProductTransactionHistory(int productId) {
-        List<Transaction> transactions = new ArrayList<>();
-        String query = "SELECT * FROM Transaction WHERE productid = ?";
-
-        try (Connection con = dataSource.getConnection();
-             PreparedStatement pstmt = con.prepareStatement(query)) {
-
-            pstmt.setInt(1, productId);
-
-            try (ResultSet rs = pstmt.executeQuery()) {
-                while (rs.next()) {
-                    int dbProductId = rs.getInt("productid");
-                    Product product = rs.wasNull() ? null : new Product(dbProductId);
-                    String productName = rs.getString("product_name");
-                    Employee employee = new Employee(rs.getInt("employeeid"));
-
-                    Transaction transaction = new Transaction(
-                            rs.getInt("transactionid"),
-                            product,
-                            productName,
-                            employee,
-                            rs.getInt("quantity"),
-                            TransactionType.valueOf(rs.getString("type").toUpperCase()),
-                            rs.getDate("date").toLocalDate(),
-                            rs.getTime("time").toLocalTime()
-                    );
-
-                    transactions.add(transaction);
-                }
-            }
-        } catch (SQLException e) {
-            e.printStackTrace();
-        }
-        return transactions;
+        String sql = """
+                SELECT transactionid, productid, product_name, employeeid, type, quantity, date, time
+                FROM "transaction"
+                WHERE productid = ?
+                ORDER BY transactionid DESC
+                """;
+        return jdbcTemplate.query(sql, TRANSACTION_ROW_MAPPER, productId);
     }
 
     // UPDATE
     public boolean update(Transaction transaction) {
-        String query = "UPDATE Transaction SET productid = ?, employeeid = ?, quantity = ?, type = ?, date = ?, time = ? WHERE transactionid = ?;";
-        try (Connection con = dataSource.getConnection();
-             PreparedStatement pstmt = con.prepareStatement(query)) {
+        String sql = """
+                UPDATE "transaction"
+                SET productid = ?, employeeid = ?, quantity = ?, type = ?, date = ?, time = ?
+                WHERE transactionid = ?
+                """;
 
-            pstmt.setInt(1, transaction.getProduct().getId());
-            pstmt.setInt(2, transaction.getEmployee().getId());
-            pstmt.setInt(3, transaction.getQuantity());
-            pstmt.setString(4, transaction.getType().name());
-            pstmt.setObject(5, transaction.getDate());
-            pstmt.setObject(6, transaction.getTime());
-            pstmt.setInt(7, transaction.getId());
-
-            return pstmt.executeUpdate() > 0;
-
-        } catch (SQLException e) {
-            e.printStackTrace();
-            return false;
-        }
+        Integer productId = transaction.getProduct() != null ? transaction.getProduct().getId() : null;
+        int rows = jdbcTemplate.update(
+                sql,
+                productId,
+                transaction.getEmployee().getId(),
+                transaction.getQuantity(),
+                transaction.getType().name(),
+                transaction.getDate(),
+                transaction.getTime(),
+                transaction.getId()
+        );
+        return rows > 0;
     }
 
     // DELETE
     public boolean delete(int id) {
-        String query = "DELETE FROM Transaction WHERE transactionid = ?";
-        try (Connection con = dataSource.getConnection();
-             PreparedStatement pstmt = con.prepareStatement(query)) {
-            pstmt.setInt(1, id);
-            return pstmt.executeUpdate() > 0;
-        } catch (SQLException e) {
-            e.printStackTrace();
-            return false;
-        }
+        String sql = """
+                DELETE FROM "transaction"
+                WHERE transactionid = ?
+                """;
+        return jdbcTemplate.update(sql, id) > 0;
+    }
+
+    public Transaction findById(int id) {
+        String sql = """
+            SELECT transactionid, productid, product_name, employeeid, type, quantity, date, time
+            FROM "transaction"
+            WHERE transactionid = ?
+            """;
+        List<Transaction> results = jdbcTemplate.query(sql, TRANSACTION_ROW_MAPPER, id);
+        return results.isEmpty() ? null : results.get(0);
+    }
+
+    public List<Transaction> getEmployeeTransactionHistory(int employeeId) {
+        String sql = """
+            SELECT transactionid, productid, product_name, employeeid, type, quantity, date, time
+            FROM "transaction"
+            WHERE employeeid = ?
+            ORDER BY transactionid DESC
+            """;
+        return jdbcTemplate.query(sql, TRANSACTION_ROW_MAPPER, employeeId);
     }
 }

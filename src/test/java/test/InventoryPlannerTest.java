@@ -1,7 +1,7 @@
 package test;
 
 import org.junit.jupiter.api.Test;
-import warehouse.managers.InventoryPlanner;
+import warehouse.services.InventoryPlanner;
 import warehouse.model.InventoryStock;
 import warehouse.model.StorageLocation;
 

@@ -1,4 +1,4 @@
-package warehouse.managers;
+package warehouse.services;
 
 import warehouse.model.InventoryStock;
 import java.util.ArrayList;
@@ -72,27 +72,74 @@ public class InventoryPlanner {
         return actions;
     }
 
-    public static List<StockAdjustmentAction> stockReduction(List<InventoryStock> existingQuantities, int removalQuantity) {
+    public static List<StockAdjustmentAction> stockReduction(
+            List<InventoryStock> existingQuantities,
+            int removalQuantity
+    ) {
         List<StockAdjustmentAction> actions = new ArrayList<>();
-        int inputConversion = removalQuantity;
+        int remaining = removalQuantity;
 
         for (int i = existingQuantities.size() - 1; i >= 0; i--) {
             InventoryStock currentStock = existingQuantities.get(i);
             int dbQuantity = currentStock.getQuantity();
             String productLocation = currentStock.getLocation().getLocationID();
 
-            if (dbQuantity > inputConversion) {
-                actions.add(new StockAdjustmentAction(productLocation, -inputConversion, false));
-                inputConversion = 0;
+            if (dbQuantity > remaining) {
+                actions.add(new StockAdjustmentAction(productLocation, -remaining, false));
+                remaining = 0;
             } else {
                 actions.add(new StockAdjustmentAction(productLocation, 0, true));
-                inputConversion -= dbQuantity;
+                remaining -= dbQuantity;
             }
 
-            if (inputConversion == 0) {
+            if (remaining == 0) {
                 break;
             }
         }
+        return actions;
+    }
+
+    public static List<StockAdjustmentAction> stockReduction(
+            List<InventoryStock> existingQuantities,
+            int removalQuantity,
+            String preferredLocationId
+    ) {
+        int totalAvailable = calculateTotalStock(existingQuantities);
+        if (totalAvailable < removalQuantity) {
+            throw new IllegalArgumentException(
+                    "Error: Cannot remove " + removalQuantity +
+                            " items. Total available stock across all locations is only " + totalAvailable + "."
+            );
+        }
+
+        if (preferredLocationId == null || preferredLocationId.isBlank()) {
+            return stockReduction(existingQuantities, removalQuantity);
+        }
+
+        List<StockAdjustmentAction> actions = new ArrayList<>();
+        List<InventoryStock> fallbackLocations = new ArrayList<>();
+        int remaining = removalQuantity;
+
+        for (InventoryStock stock : existingQuantities) {
+            String locId = stock.getLocation().getLocationID();
+            if (locId.equalsIgnoreCase(preferredLocationId)) {
+                int available = stock.getQuantity();
+                if (available <= remaining) {
+                    actions.add(new StockAdjustmentAction(locId, 0, true));
+                    remaining -= available;
+                } else {
+                    actions.add(new StockAdjustmentAction(locId, -remaining, false));
+                    remaining = 0;
+                }
+            } else {
+                fallbackLocations.add(stock);
+            }
+        }
+
+        if (remaining > 0) {
+            actions.addAll(stockReduction(fallbackLocations, remaining));
+        }
+
         return actions;
     }
 

@@ -1,67 +1,47 @@
 package warehouse.dao;
 
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.util.ArrayList;
-import java.util.List;
-
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
-import javax.sql.DataSource;
+import java.util.ArrayList;
+import java.util.List;
 
 @Repository
 public class StorageLocationDAO {
 
-    private final DataSource dataSource;
+    private final JdbcTemplate jdbcTemplate;
 
-    public StorageLocationDAO(DataSource dataSource) {
-        this.dataSource = dataSource;
+    public StorageLocationDAO(JdbcTemplate jdbcTemplate) {
+        this.jdbcTemplate = jdbcTemplate;
     }
 
-    //CRUD
+    // CRUD
 
-    //add
+    // Add
     public void addLocations() {
-        String sql = "INSERT INTO storage_location (locationid, aisle, shelf, bin, capacity) VALUES (?, ?, ?, ?, ?)";
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
-            for (int aisle = 1; aisle <= 6; aisle++) {
-                for (char shelf = 'A'; shelf <= 'G'; shelf++) {
-                    for (int bin = 1; bin <= 10; bin++) {
-                        String locationID = aisle + "-" + shelf + "-" + bin;
-                        int capacity = 100;
-                        pstmt.setString(1, locationID);
-                        pstmt.setInt(2, aisle);
-                        pstmt.setString(3, String.valueOf(shelf));
-                        pstmt.setInt(4, bin);
-                        pstmt.setInt(5, capacity);
-                        pstmt.addBatch();
-                    }
+        String sql = """
+                INSERT INTO storage_location (locationid, aisle, shelf, bin, capacity)
+                VALUES (?, ?, ?, ?, ?)
+                ON CONFLICT (locationid) DO NOTHING
+                """;
+
+        List<Object[]> batchArgs = new ArrayList<>();
+        for (int aisle = 1; aisle <= 6; aisle++) {
+            for (char shelf = 'A'; shelf <= 'G'; shelf++) {
+                for (int bin = 1; bin <= 10; bin++) {
+                    String locationId = aisle + "-" + shelf + "-" + bin;
+                    int capacity = 100;
+                    batchArgs.add(new Object[]{locationId, aisle, String.valueOf(shelf), bin, capacity});
                 }
             }
-            pstmt.executeBatch();
-            System.out.println("Successfully generated and saved all warehouse locations");
-        } catch (SQLException e) {
-            System.out.println("Error while generating locations:");
-            e.printStackTrace();
         }
+
+        jdbcTemplate.batchUpdate(sql, batchArgs);
     }
 
-    //Read all
+    // Read all
     public List<String> viewAllLocationIDs() {
-        List<String> storageLocations = new ArrayList<>();
-        String query = "SELECT locationid FROM storagelocation";
-        try (Connection con = dataSource.getConnection();
-             PreparedStatement pstmt = con.prepareStatement(query);
-             ResultSet rs = pstmt.executeQuery()) {
-            while (rs.next()) {
-                storageLocations.add(rs.getString("locationid"));
-            }
-        } catch (SQLException e) {
-            e.printStackTrace();
-        }
-        return storageLocations;
+        String sql = "SELECT locationid FROM storage_location ORDER BY locationid";
+        return jdbcTemplate.query(sql, (rs, rowNum) -> rs.getString("locationid"));
     }
 }

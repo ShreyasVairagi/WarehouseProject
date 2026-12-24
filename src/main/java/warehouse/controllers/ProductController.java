@@ -6,7 +6,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import warehouse.dto.ProductRequest;
 import warehouse.dto.ProductResponse;
-import warehouse.managers.ProductService;
+import warehouse.services.ProductService;
 import warehouse.model.Product;
 import warehouse.model.Supplier;
 

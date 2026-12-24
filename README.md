@@ -32,10 +32,10 @@ WarehouseProject/
 │   │   │   │
 │   │   │   └── warehouse/
 │   │   │       ├── controllers/          # REST API controllers
-│   │   │       ├── dao/                  # Database access (JDBC / JdbcTemplate)
+│   │   │       ├── dao/                  # Database access (JdbcTemplate)
 │   │   │       ├── dto/                  # API request and response DTOs
 │   │   │       ├── exceptions/           # Custom exceptions and global exception handling
-│   │   │       ├── managers/             # Services and legacy business logic managers
+│   │   │       ├── services/             # Services and legacy business logic managers
 │   │   │       ├── model/                # Domain entities
 │   │   │       ├── Main.java             # Console application entry point
 │   │   │       ├── WarehouseApplication.java  # Spring Boot entry point

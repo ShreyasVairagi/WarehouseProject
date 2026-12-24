@@ -4,10 +4,9 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import warehouse.dto.ProductResponse;
 import warehouse.dto.SupplierRequest;
 import warehouse.dto.SupplierResponse;
-import warehouse.managers.SupplierService;
+import warehouse.services.SupplierService;
 import warehouse.model.Supplier;
 
 import java.net.URI;

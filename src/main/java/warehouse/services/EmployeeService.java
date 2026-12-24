@@ -1,4 +1,4 @@
-package warehouse.managers;
+package warehouse.services;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

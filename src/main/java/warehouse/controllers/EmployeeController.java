@@ -6,7 +6,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import warehouse.dto.EmployeeRequest;
 import warehouse.dto.EmployeeResponse;
-import warehouse.managers.EmployeeService;
+import warehouse.services.EmployeeService;
 import warehouse.model.Employee;
 
 import java.net.URI;

@@ -1,10 +1,9 @@
-package warehouse.managers;
+package warehouse.services;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import warehouse.dao.ProductDAO;
 import warehouse.dao.SupplierDAO;
-import warehouse.dto.ProductResponse;
 import warehouse.dto.SupplierResponse;
 import warehouse.exceptions.SupplierDeletionConflictException;
 import warehouse.exceptions.SupplierNotFoundException;
@@ -109,5 +108,10 @@ public class SupplierService {
             throw new IllegalStateException("Failed to remove supplier with ID " + supplierId + ".");
         }
     }
+
+    public boolean supplierExists(int supplierId) {
+        return supplierDAO.findSingleSupplier(supplierId) != null;
+    }
+
 
 }
