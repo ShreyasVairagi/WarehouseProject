@@ -99,10 +99,18 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
     }
 
+    @ExceptionHandler(TransactionNotFoundException.class)
+    public ResponseEntity<ErrorResponse> handleTransactionNotFoundException(TransactionNotFoundException e) {
+        ErrorResponse body = new ErrorResponse("Not Found", e.getMessage(), 404);
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(body);
+    }
+
     @ExceptionHandler(StockCapacityException.class)
     public ResponseEntity<ErrorResponse> handleStockCapacityException(StockCapacityException e) {
         ErrorResponse body = new ErrorResponse("Conflict", e.getMessage(), 409);
         return ResponseEntity.status(HttpStatus.CONFLICT).body(body);
     }
+
+
 
 }

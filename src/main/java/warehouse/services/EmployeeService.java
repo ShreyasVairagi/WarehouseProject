@@ -3,7 +3,9 @@ package warehouse.services;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import warehouse.dao.EmployeeDAO;
+import warehouse.dao.TransactionDAO;
 import warehouse.dto.EmployeeResponse;
+import warehouse.exceptions.EmployeeDeletionConflictException;
 import warehouse.exceptions.EmployeeNotFoundException;
 import warehouse.model.Employee;
 
@@ -13,9 +15,11 @@ import java.util.List;
 @Service
 public class EmployeeService {
     private final EmployeeDAO employeeDAO;
+    private final TransactionDAO transactionDAO;
 
-    public EmployeeService(EmployeeDAO employeeDAO) {
+    public EmployeeService(EmployeeDAO employeeDAO, TransactionDAO transactionDAO) {
         this.employeeDAO = employeeDAO;
+        this.transactionDAO = transactionDAO;
     }
 
     private EmployeeResponse mapToResponse(Employee employee) {
@@ -93,6 +97,14 @@ public class EmployeeService {
         Employee existing = employeeDAO.findSingleEmployee(id);
         if (existing == null) {
             throw new EmployeeNotFoundException("Employee with ID " + id + " not found.");
+        }
+
+        int transactionCount = transactionDAO.countByEmployeeId(id); // or your existing DAO method
+        if (transactionCount > 0) {
+            throw new EmployeeDeletionConflictException(
+                    "Cannot delete employee with ID " + id +
+                            " because " + transactionCount + " transaction(s) still reference it."
+            );
         }
 
         boolean success = employeeDAO.delete(id);

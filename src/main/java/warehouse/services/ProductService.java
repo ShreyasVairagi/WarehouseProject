@@ -33,6 +33,14 @@ public class ProductService {
         Integer supplierId = (supplier != null) ? supplier.getId() : null;
         String supplierName = (supplier != null) ? supplier.getName() : null;
 
+        if (supplierId != null && (supplierName == null || supplierName.isBlank())) {
+            Supplier loadedSupplier = supplierDAO.findSingleSupplier(supplierId);
+            if (loadedSupplier != null) {
+                supplier = loadedSupplier;
+                supplierName = loadedSupplier.getName();
+            }
+        }
+
         return new ProductResponse(
                 product.getId(),
                 product.getName(),
@@ -128,8 +136,8 @@ public class ProductService {
         }
         Supplier supplier = supplierDAO.findSingleSupplier(product.getSupplier().getId());
         if (supplier == null) {
-            throw new IllegalArgumentException(
-                    "Supplier not found with id: " + product.getSupplier().getId()
+            throw new SupplierNotFoundException(
+                    "Error: Supplier with ID " + product.getSupplier().getId() + " not found."
             );
         }
 

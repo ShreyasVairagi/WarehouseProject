@@ -71,8 +71,8 @@ public class SupplierDAO {
     }
 
 
-    public boolean delete(int id){
-        String query = "DELETE FROM Supplier WHERE supplierid = ? ";
+    public boolean delete(int id) {
+        String query = "DELETE FROM supplier WHERE supplierid = ?";
         return jdbcTemplate.update(query, id) > 0;
     }
 

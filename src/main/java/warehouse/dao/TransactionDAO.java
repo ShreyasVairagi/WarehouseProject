@@ -135,4 +135,14 @@ public class TransactionDAO {
             """;
         return jdbcTemplate.query(sql, TRANSACTION_ROW_MAPPER, employeeId);
     }
+
+    public int countByEmployeeId(int employeeId) {
+        String sql = """
+            SELECT COUNT(*)
+            FROM "transaction"
+            WHERE employeeid = ?
+            """;
+        Integer count = jdbcTemplate.queryForObject(sql, Integer.class, employeeId);
+        return count != null ? count : 0;
+    }
 }

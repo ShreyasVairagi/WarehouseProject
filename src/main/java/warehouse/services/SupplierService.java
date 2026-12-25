@@ -22,7 +22,7 @@ public class SupplierService {
         this.productDAO = productDAO;
     }
 
-    private SupplierResponse mapToResponse(Supplier supplier){
+    private SupplierResponse mapToResponse(Supplier supplier) {
         if (supplier == null) {
             throw new SupplierNotFoundException("Supplier cannot be null.");
         }
@@ -30,8 +30,8 @@ public class SupplierService {
         return new SupplierResponse(
                 supplier.getId(),
                 supplier.getName(),
-                supplier.getEmail(),
                 supplier.getPhone(),
+                supplier.getEmail(),
                 supplier.getAddress()
         );
     }
