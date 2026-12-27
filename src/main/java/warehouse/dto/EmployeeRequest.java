@@ -25,6 +25,9 @@ public class EmployeeRequest {
     @Size(max = 255, message = "Address must be at most 255 characters")
     private String address;
 
+    @NotBlank
+    private String password;
+
     @NotNull(message = "Role is required")
     private Role role;
 
@@ -41,6 +44,14 @@ public class EmployeeRequest {
 
     public String getEmail() {
         return email;
+    }
+
+    public String getPassword() {
+        return password;
+    }
+
+    public void setPassword(String password) {
+        this.password = password;
     }
 
     public void setEmail(String email) {

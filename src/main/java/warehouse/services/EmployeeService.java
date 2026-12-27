@@ -1,5 +1,6 @@
 package warehouse.services;
 
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import warehouse.dao.EmployeeDAO;
@@ -16,10 +17,12 @@ import java.util.List;
 public class EmployeeService {
     private final EmployeeDAO employeeDAO;
     private final TransactionDAO transactionDAO;
+    private final PasswordEncoder passwordEncoder;
 
-    public EmployeeService(EmployeeDAO employeeDAO, TransactionDAO transactionDAO) {
+    public EmployeeService(EmployeeDAO employeeDAO, TransactionDAO transactionDAO, PasswordEncoder passwordEncoder) {
         this.employeeDAO = employeeDAO;
         this.transactionDAO = transactionDAO;
+        this.passwordEncoder = passwordEncoder;
     }
 
     private EmployeeResponse mapToResponse(Employee employee) {
@@ -71,6 +74,8 @@ public class EmployeeService {
                 employee.getRole()
         );
     }
+
+
 
     public EmployeeResponse updateEmployee(Employee updatedEmployee) {
         if (updatedEmployee == null) {

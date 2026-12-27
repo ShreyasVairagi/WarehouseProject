@@ -19,10 +19,10 @@ public class EmployeeDAO {
 
     // CRUD
 
-    // Add Employee
+    // Add
     public int add(Employee employee) {
-        String sql = "INSERT INTO employee (name, email, phone, address, role) " +
-                "VALUES (?, ?, ?, ?, ?) RETURNING employeeid";
+        String sql = "INSERT INTO employee (name, email, phone, address, role, password_hash) " +
+                "VALUES (?, ?, ?, ?, ?, ?) RETURNING employeeid";
 
         return jdbcTemplate.queryForObject(
                 sql,
@@ -31,7 +31,8 @@ public class EmployeeDAO {
                 employee.getEmail(),
                 employee.getPhone(),
                 employee.getAddress(),
-                employee.getRole().name()
+                employee.getRole().name(),
+                employee.getPasswordHash()
         );
     }
 
@@ -41,22 +42,31 @@ public class EmployeeDAO {
             rs.getString("email"),
             rs.getString("phone"),
             rs.getString("address"),
-            Role.valueOf(rs.getString("role").toUpperCase())
+            Role.valueOf(rs.getString("role").toUpperCase()),
+            rs.getString("password_hash")
     );
 
-    // Read Employee data
+    // Read
     public List<Employee> viewAll() {
-        String sql = "SELECT employeeid, name, email, phone, address, role FROM employee";
+        String sql = "SELECT employeeid, name, email, phone, address, role, password_hash FROM employee";
         return jdbcTemplate.query(sql, EMPLOYEE_ROW_MAPPER);
     }
 
     public Employee findSingleEmployee(int id) {
-        String sql = "SELECT employeeid, name, email, phone, address, role FROM employee WHERE employeeid = ?";
+        String sql = "SELECT employeeid, name, email, phone, address, role, password_hash " +
+                "FROM employee WHERE employeeid = ?";
         List<Employee> results = jdbcTemplate.query(sql, EMPLOYEE_ROW_MAPPER, id);
         return results.isEmpty() ? null : results.get(0);
     }
 
-    // Update Info
+    public Employee findByEmail(String email) {
+        String sql = "SELECT employeeid, name, email, phone, address, role, password_hash " +
+                "FROM employee WHERE LOWER(email) = LOWER(?)";
+        List<Employee> results = jdbcTemplate.query(sql, EMPLOYEE_ROW_MAPPER, email);
+        return results.isEmpty() ? null : results.get(0);
+    }
+
+    // Update
     public int update(Employee employee) {
         String sql = "UPDATE employee SET name = ?, email = ?, phone = ?, address = ?, role = ? " +
                 "WHERE employeeid = ? RETURNING employeeid";
@@ -71,6 +81,11 @@ public class EmployeeDAO {
                 employee.getRole().name(),
                 employee.getId()
         );
+    }
+
+    public boolean updatePasswordHash(int id, String passwordHash) {
+        String sql = "UPDATE employee SET password_hash = ? WHERE employeeid = ?";
+        return jdbcTemplate.update(sql, passwordHash, id) > 0;
     }
 
     public boolean delete(int id) {

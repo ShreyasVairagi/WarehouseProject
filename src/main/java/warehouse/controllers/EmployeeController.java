@@ -3,9 +3,13 @@ package warehouse.controllers;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
+import warehouse.dto.EmployeeCreateRequest;
 import warehouse.dto.EmployeeRequest;
 import warehouse.dto.EmployeeResponse;
+import warehouse.dto.EmployeeUpdateRequest;
+import warehouse.security.EmailNormalizer;
 import warehouse.services.EmployeeService;
 import warehouse.model.Employee;
 
@@ -16,9 +20,12 @@ import java.util.List;
 @RequestMapping("/api/employees")
 public class EmployeeController {
     private final EmployeeService employeeService;
+    private final PasswordEncoder passwordEncoder;
 
-    public EmployeeController(EmployeeService employeeService) {
+
+    public EmployeeController(EmployeeService employeeService, PasswordEncoder passwordEncoder) {
         this.employeeService = employeeService;
+        this.passwordEncoder = passwordEncoder;
     }
 
     @GetMapping
@@ -33,14 +40,18 @@ public class EmployeeController {
 
     @PostMapping
     public ResponseEntity<EmployeeResponse> addEmployee(
-            @Valid @RequestBody EmployeeRequest employeeRequest
+            @Valid @RequestBody EmployeeCreateRequest request
     ) {
+        String normalizedEmail = EmailNormalizer.normalize(request.getEmail());
+        String passwordHash = passwordEncoder.encode(request.getPassword());
+
         Employee employee = new Employee(
-                employeeRequest.getName(),
-                employeeRequest.getEmail(),
-                employeeRequest.getPhone(),
-                employeeRequest.getAddress(),
-                employeeRequest.getRole()
+                request.getName(),
+                normalizedEmail,
+                request.getPhone(),
+                request.getAddress(),
+                request.getRole(),
+                passwordHash
         );
 
         EmployeeResponse created = employeeService.addEmployee(employee);
@@ -54,22 +65,21 @@ public class EmployeeController {
     @PutMapping("/{id}")
     public ResponseEntity<EmployeeResponse> updateEmployee(
             @PathVariable int id,
-            @Valid @RequestBody EmployeeRequest employeeRequest
+            @Valid @RequestBody EmployeeUpdateRequest request
     ) {
-        Employee employee = new Employee(
+        String normalizedEmail = EmailNormalizer.normalize(request.getEmail());
+
+        Employee updated = new Employee(
                 id,
-                employeeRequest.getName(),
-                employeeRequest.getEmail(),
-                employeeRequest.getPhone(),
-                employeeRequest.getAddress(),
-                employeeRequest.getRole()
+                request.getName(),
+                normalizedEmail,
+                request.getPhone(),
+                request.getAddress(),
+                request.getRole()
         );
 
-        EmployeeResponse updated = employeeService.updateEmployee(employee);
-
-        return ResponseEntity
-                .status(HttpStatus.OK)
-                .body(updated);
+        EmployeeResponse response = employeeService.updateEmployee(updated);
+        return ResponseEntity.ok(response);
     }
 
     @DeleteMapping("/{id}")

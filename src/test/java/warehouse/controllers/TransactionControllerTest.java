@@ -7,6 +7,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import warehouse.model.Role;
@@ -27,6 +29,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
+@WithMockUser(roles = "ADMIN")
 class TransactionControllerTest {
 
     @Autowired
@@ -34,6 +37,9 @@ class TransactionControllerTest {
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
 
     private int testSupplierId;
     private int testEmployeeId;
@@ -63,8 +69,8 @@ class TransactionControllerTest {
 
         Integer empId = jdbcTemplate.queryForObject(
                 """
-                INSERT INTO employee (name, email, phone, address, role)
-                VALUES (?, ?, ?, ?, ?)
+                INSERT INTO employee (name, email, phone, address, role, password_hash)
+                VALUES (?, ?, ?, ?, ?, ?)
                 RETURNING employeeid
                 """,
                 Integer.class,
@@ -72,14 +78,15 @@ class TransactionControllerTest {
                 "test.tx.emp1@example.com",
                 "01160000001",
                 "2 Tx Way",
-                Role.values()[0].name()
+                Role.ADMIN.name(),
+                passwordEncoder.encode("test-password")
         );
         testEmployeeId = assertNotNullOrThrow(empId, "employeeid");
 
         Integer emp2Id = jdbcTemplate.queryForObject(
                 """
-                INSERT INTO employee (name, email, phone, address, role)
-                VALUES (?, ?, ?, ?, ?)
+                INSERT INTO employee (name, email, phone, address, role, password_hash)
+                VALUES (?, ?, ?, ?, ?, ?)
                 RETURNING employeeid
                 """,
                 Integer.class,
@@ -87,7 +94,8 @@ class TransactionControllerTest {
                 "test.tx.emp2@example.com",
                 "01160000002",
                 "3 Tx Way",
-                Role.values()[0].name()
+                Role.values()[0].name(),
+                passwordEncoder.encode("test-password")
         );
         otherEmployeeId = assertNotNullOrThrow(emp2Id, "otherEmployeeId");
 

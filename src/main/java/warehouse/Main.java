@@ -33,6 +33,7 @@ public class Main {
     public void start() {
 //        storageLocationDAO.addLocations();
 
+
         Utility util = new Utility();
 
         boolean running = true;

@@ -8,10 +8,12 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import warehouse.model.Role;
 import warehouse.model.TransactionType;
+import org.springframework.security.test.context.support.WithMockUser;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -28,6 +30,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
+@WithMockUser(roles = "ADMIN")
 class EmployeeControllerTest {
 
     @Autowired
@@ -35,6 +38,9 @@ class EmployeeControllerTest {
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
 
     private int testEmployeeId;
 
@@ -44,8 +50,8 @@ class EmployeeControllerTest {
 
         Integer id = jdbcTemplate.queryForObject(
                 """
-                INSERT INTO employee (name, email, phone, address, role)
-                VALUES (?, ?, ?, ?, ?)
+                INSERT INTO employee (name, email, phone, address, role, password_hash)
+                VALUES (?, ?, ?, ?, ?, ?)
                 RETURNING employeeid
                 """,
                 Integer.class,
@@ -53,8 +59,10 @@ class EmployeeControllerTest {
                 "test.employee@example.com",
                 "01160000000",
                 "10 Test Street",
-                Role.values()[0].name()
+                Role.values()[0].name(),
+                passwordEncoder.encode("test-password")
         );
+
         testEmployeeId = id;
     }
 
@@ -107,14 +115,15 @@ class EmployeeControllerTest {
     void createEmployee_returnsCreatedEmployee() throws Exception {
         String roleName = Role.values()[0].name();
         String body = """
-                {
-                  "name": "Test Created Employee",
-                  "email": "test.created@example.com",
-                  "phone": "01161112222",
-                  "address": "22 Warehouse Way",
-                  "role": "%s"
-                }
-                """.formatted(roleName);
+        {
+          "name": "Test Created Employee",
+          "email": "test.created@example.com",
+          "phone": "01161112222",
+          "address": "22 Warehouse Way",
+          "role": "%s",
+          "password": "test-password"
+        }
+        """.formatted(roleName);
 
         mockMvc.perform(post("/api/employees")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -125,6 +134,8 @@ class EmployeeControllerTest {
                 .andExpect(jsonPath("$.email").value("test.created@example.com"))
                 .andExpect(jsonPath("$.phone").value("01161112222"))
                 .andExpect(jsonPath("$.address").value("22 Warehouse Way"))
+                .andExpect(jsonPath("$.passwordHash").doesNotExist())
+                .andExpect(jsonPath("$.password").doesNotExist())
                 .andExpect(jsonPath("$.role").value(roleName));
     }
 

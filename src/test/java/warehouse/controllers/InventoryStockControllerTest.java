@@ -8,6 +8,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import warehouse.model.Role;
@@ -27,6 +28,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
+@WithMockUser(roles = "ADMIN")
 class InventoryStockControllerTest {
 
     @Autowired
@@ -46,7 +48,6 @@ class InventoryStockControllerTest {
     void setUp() {
         cleanupTestData();
 
-        // Pick 2 existing locations with the most free space (avoiding strict >=250 if bins are 100-cap).
         List<String> locationIds = jdbcTemplate.queryForList(
                 """
                 SELECT sl.locationid
@@ -82,20 +83,21 @@ class InventoryStockControllerTest {
         );
         testSupplierId = assertNotNullOrThrow(supplierId, "supplierid");
 
-        Integer employeeId = jdbcTemplate.queryForObject(
+        Integer empId = jdbcTemplate.queryForObject(
                 """
-                INSERT INTO employee (name, email, phone, address, role)
-                VALUES (?, ?, ?, ?, ?)
+                INSERT INTO employee (name, email, phone, address, role, password_hash)
+                VALUES (?, ?, ?, ?, ?, ?)
                 RETURNING employeeid
                 """,
                 Integer.class,
-                "Test Inv Employee",
-                "test.inv.employee@example.com",
+                "Test Tx Employee",
+                "test.tx.emp1@example.com",
                 "01160000001",
-                "2 Test Way",
-                Role.values()[0].name()
+                "2 Tx Way",
+                Role.values()[0].name(),
+                "$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy"
         );
-        testEmployeeId = assertNotNullOrThrow(employeeId, "employeeid");
+        testEmployeeId = assertNotNullOrThrow(empId, "employeeid");
 
         Integer productId = jdbcTemplate.queryForObject(
                 """
@@ -171,7 +173,9 @@ class InventoryStockControllerTest {
                 WHERE supplierid IN (SELECT supplierid FROM supplier WHERE email = 'test.inv.supplier@example.com')
                 """
         );
-        jdbcTemplate.update("DELETE FROM employee WHERE email = 'test.inv.employee@example.com'");
+        jdbcTemplate.update(
+                "DELETE FROM employee WHERE email = 'test.tx.emp1@example.com'"
+        );
         jdbcTemplate.update("DELETE FROM supplier WHERE email = 'test.inv.supplier@example.com'");
     }
 
