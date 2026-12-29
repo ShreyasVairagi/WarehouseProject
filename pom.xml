@@ -13,7 +13,6 @@
 
     <groupId>com.warehouse</groupId>
     <artifactId>warehouse-project</artifactId>
-    <version>0.0.2-SNAPSHOT</version>
 
     <properties>
         <java.version>17</java.version>
@@ -35,6 +34,11 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
             <scope>test</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
         </dependency>
 
         <dependency>
@@ -76,6 +80,12 @@
         <dependency>
             <groupId>junit</groupId>
             <artifactId>junit</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springdoc</groupId>
+            <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+            <version>3.2.1</version>
         </dependency>
     </dependencies>
 

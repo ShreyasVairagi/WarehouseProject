@@ -9,9 +9,13 @@ import org.springframework.context.ConfigurableApplicationContext;
 public class WarehouseApplication {
 
     public static void main(String[] args) {
-        try (ConfigurableApplicationContext context =
-                     SpringApplication.run(WarehouseApplication.class, args)) {
+        ConfigurableApplicationContext context =
+                SpringApplication.run(WarehouseApplication.class, args);
 
+        boolean consoleEnabled = context.getEnvironment()
+                .getProperty("app.console.enabled", Boolean.class, true);
+
+        if (consoleEnabled) {
             Main main = context.getBean(Main.class);
             main.start();
         }

@@ -24,7 +24,7 @@ public class EmployeeUserDetailsService implements UserDetailsService {
             throw new UsernameNotFoundException("Employee not found");
         }
 
-        Employee employee = employeeDAO.findByEmail(username);
+        Employee employee = employeeDAO.findByEmail(normalizedEmail);
         if (employee == null) {
             throw new UsernameNotFoundException("User not found: " + username);
         }

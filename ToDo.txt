@@ -1,0 +1,5 @@
+Finish Swagger:
+    Example request/response JSON
+    Detailed error response schemas
+    More detailed parameter descriptions
+    Exporting OpenAPI specification

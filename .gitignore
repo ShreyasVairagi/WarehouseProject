@@ -38,6 +38,9 @@ target/
 *.war
 *.ear
 *.log
+.env
+.env.*
+!.env.example
 
 # Postman local files / folders
 .postman/

@@ -12,6 +12,9 @@ import warehouse.model.Product;
 import warehouse.model.Supplier;
 import org.springframework.transaction.annotation.Transactional;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -27,6 +30,9 @@ public class ProductService {
         this.supplierDAO = supplierDAO;
         this.inventoryStockDAO = inventoryStockDAO;
     }
+
+    private static final Logger log =
+            LoggerFactory.getLogger(ProductService.class);
 
     private ProductResponse mapToResponse(Product product) {
         Supplier supplier = product.getSupplier();
@@ -66,9 +72,11 @@ public class ProductService {
 
     public ProductResponse addProduct(Product product) {
         if (product == null) {
+            log.warn("Attempted to create product with null payload");
             throw new IllegalArgumentException("Product must not be null");
         }
         if (product.getSupplier() == null || product.getSupplier().getId() <= 0) {
+            log.warn("Attempted to create product '{}' with missing or invalid supplier", product.getName());
             throw new IllegalArgumentException("Supplier must not be null");
         }
 
@@ -76,6 +84,7 @@ public class ProductService {
         Supplier supplier = supplierDAO.findSingleSupplier(supplierId);
 
         if (supplier == null) {
+            log.warn("Supplier with ID {} not found while creating product '{}'", supplierId, product.getName());
             throw new SupplierNotFoundException("Supplier with ID " + supplierId + " not found.");
         }
 
@@ -100,9 +109,12 @@ public class ProductService {
                 supplier
         );
 
+        log.info("Created product ID {} ('{}') with supplier ID {}",
+                savedProduct.getId(), savedProduct.getName(), supplierId);
         return mapToResponse(savedProduct);
     }
 
+    //Helper method
     private Product findProductEntity(int productId) {
         Product foundProduct = productDAO.findSingleProduct(productId);
 
@@ -121,21 +133,27 @@ public class ProductService {
     }
 
 
-    //Update Product Info
+    // Update Product Info
     public ProductResponse updateProduct(Product product) {
         if (product == null) {
+            log.warn("Attempted to update product with null payload");
             throw new IllegalArgumentException("Product must not be null");
         }
         if (product.getId() <= 0) {
+            log.warn("Attempted to update product with invalid ID: {}", product.getId());
             throw new IllegalArgumentException("Invalid product ID");
         }
-        findProductEntity(product.getId());
+        Product existing = findProductEntity(product.getId());
 
         if (product.getSupplier() == null || product.getSupplier().getId() <= 0) {
+            log.warn("Attempted to update product ID {} ('{}') with missing or invalid supplier",
+                    product.getId(), product.getName());
             throw new IllegalArgumentException("Supplier must not be null");
         }
         Supplier supplier = supplierDAO.findSingleSupplier(product.getSupplier().getId());
         if (supplier == null) {
+            log.warn("Supplier with ID {} not found while updating product ID {} ('{}')",
+                    product.getSupplier().getId(), product.getId(), product.getName());
             throw new SupplierNotFoundException(
                     "Error: Supplier with ID " + product.getSupplier().getId() + " not found."
             );
@@ -163,15 +181,20 @@ public class ProductService {
                 supplier
         );
 
+        log.info("Updated product ID {} ('{}') with supplier ID {}",
+                updatedProduct.getId(), updatedProduct.getName(), supplier.getId());
+
         return mapToResponse(updatedProduct);
     }
 
     @Transactional
     public void deleteProduct(int productId) {
 
-        findProductEntity(productId);
+        Product existing = findProductEntity(productId);
 
         if (inventoryStockDAO.hasNonZeroStockForProduct(productId)) {
+            log.warn("Cannot delete product ID {} ('{}'): non-zero stock exists",
+                    productId, existing.getName());
             throw new ProductDeletionConflictException(
                     "Cannot delete product. Stock must be zero across all warehouse locations."
             );
@@ -182,10 +205,13 @@ public class ProductService {
         boolean deleted = productDAO.deleteProduct(productId);
 
         if (!deleted) {
+            log.warn("Failed to delete product ID {} ('{}')", productId, existing.getName());
             throw new IllegalStateException(
                     "Failed to delete product with ID: " + productId
             );
         }
+
+        log.info("Deleted product ID {} ('{}')", productId, existing.getName());
     }
 
 

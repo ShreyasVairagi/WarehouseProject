@@ -17,6 +17,9 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 @Service
 public class InventoryStockService {
 
@@ -31,6 +34,9 @@ public class InventoryStockService {
         this.employeeDAO = employeeDAO;
         this.transactionDAO = transactionDAO;
     }
+
+    private static final Logger log =
+            LoggerFactory.getLogger(InventoryStockService.class);
 
     public List<InventoryStockResponse> viewAllStock() {
         List<InventoryStock> stockList = inventoryStockDAO.viewAllStock();
@@ -134,16 +140,19 @@ public class InventoryStockService {
     @Transactional
     public List<InventoryStockResponse> receiveStock(int productId, int quantity, int employeeId, String locationId) {
         if (quantity < 1) {
+            log.warn("Invalid receive quantity {} for product ID {} at location '{}'", quantity, productId, locationId);
             throw new InvalidStockOperationException("Quantity must be greater than zero. Stock receipt cancelled.");
         }
 
         Employee employee = employeeDAO.findSingleEmployee(employeeId);
         if (employee == null) {
+            log.warn("Employee ID {} not found during stock receipt for product ID {}", employeeId, productId);
             throw new EmployeeNotFoundException("Employee not found! Stock receipt cancelled.");
         }
 
         Product existingProduct = productDAO.findSingleProduct(productId);
         if (existingProduct == null) {
+            log.warn("Product ID {} not found during stock receipt by employee ID {}", productId, employeeId);
             throw new ProductNotFoundException("Error: Product with ID " + productId + " does not exist. Stock receipt cancelled.");
         }
 
@@ -151,9 +160,11 @@ public class InventoryStockService {
 
         boolean hasLocationId = locationId != null && !locationId.trim().isEmpty();
         if (hasLocationId && !inventoryStockDAO.locationExists(locationId)) {
+            log.warn("Location '{}' does not exist during stock receipt for product ID {}", locationId, productId);
             throw new InvalidStockOperationException("Error: Location ID '" + locationId + "' does not exist. Stock receipt cancelled.");
         }
         if (existingQuantities.isEmpty() && !hasLocationId) {
+            log.warn("Missing location ID for new stock receipt of product ID {}", productId);
             throw new InvalidStockOperationException("Error: Location ID is required for new stock. Stock receipt cancelled.");
         }
 
@@ -170,6 +181,8 @@ public class InventoryStockService {
 
             if ((currentBinTotal + qtyChange) > maxCapacity) {
                 int availableSpace = maxCapacity - currentBinTotal;
+                log.warn("Capacity exceeded for product ID {} at location '{}': requested {}, available {}",
+                        existingProductId, locId, qtyChange, availableSpace);
                 throw new StockCapacityException("Error: Location " + locId + " cannot fit " + qtyChange +
                         " items. Total physical space remaining in this bin is only " + Math.max(0, availableSpace) +
                         " (shared with other products). Stock receipt cancelled.");
@@ -178,6 +191,7 @@ public class InventoryStockService {
             if (action.addLocation()) {
                 boolean success = inventoryStockDAO.addProductToLocation(existingProductId, locId, qtyChange);
                 if (!success) {
+                    log.warn("Failed to add product ID {} to location '{}' with quantity {}", existingProductId, locId, qtyChange);
                     throw new InvalidStockOperationException("Stock receipt cancelled due to database error during stock addition.");
                 }
             } else {
@@ -196,22 +210,26 @@ public class InventoryStockService {
         );
         transactionDAO.add(transaction);
 
+        log.info("Received stock: product ID {}, location '{}', quantity {}", existingProductId, locationId, quantity);
         return toStockResponses(inventoryStockDAO.findStockForProduct(existingProduct));
     }
 
     @Transactional
     public List<InventoryStockResponse> dispatchStock(int productId, int quantity, int employeeId, String locationId) {
         if (quantity < 1) {
+            log.warn("Invalid dispatch quantity {} for product ID {} at location '{}'", quantity, productId, locationId);
             throw new InvalidStockOperationException("Quantity must be greater than zero. Stock dispatch cancelled.");
         }
 
         Employee employee = employeeDAO.findSingleEmployee(employeeId);
         if (employee == null) {
+            log.warn("Employee ID {} not found during stock dispatch for product ID {}", employeeId, productId);
             throw new EmployeeNotFoundException("Employee not found! Stock dispatch cancelled.");
         }
 
         Product existingProduct = productDAO.findSingleProduct(productId);
         if (existingProduct == null) {
+            log.warn("Product ID {} not found during stock dispatch by employee ID {}", productId, employeeId);
             throw new ProductNotFoundException("Error: Product with ID " + productId + " does not exist. Stock dispatch cancelled.");
         }
 
@@ -219,6 +237,8 @@ public class InventoryStockService {
 
         int totalAvailableStock = InventoryPlanner.calculateTotalStock(existingQuantities);
         if (totalAvailableStock < quantity) {
+            log.warn("Insufficient stock for dispatch: product ID {}, location '{}', requested {}, available {}",
+                    productId, locationId, quantity, totalAvailableStock);
             throw new InvalidStockOperationException("Error: Cannot remove " + quantity +
                     " items. Total available stock across all locations is only " + totalAvailableStock +
                     ". Stock dispatch cancelled.");
@@ -247,6 +267,7 @@ public class InventoryStockService {
         );
         transactionDAO.add(transaction);
 
+        log.info("Dispatched stock: product ID {}, location '{}', quantity {}", existingProductId, locationId, quantity);
         return toStockResponses(inventoryStockDAO.findStockForProduct(existingProduct));
     }
 
@@ -259,27 +280,34 @@ public class InventoryStockService {
             String destinationLocationId
     ) {
         if (quantity < 1) {
+            log.warn("Invalid transfer quantity {} for product ID {} from '{}' to '{}'",
+                    quantity, productId, sourceLocationId, destinationLocationId);
             throw new InvalidStockOperationException("Quantity must be greater than zero. Move cancelled.");
         }
         if (sourceLocationId == null || sourceLocationId.isBlank()
                 || destinationLocationId == null || destinationLocationId.isBlank()) {
+            log.warn("Missing source or destination location for transfer of product ID {}", productId);
             throw new InvalidStockOperationException("Source and destination location IDs are required. Move cancelled.");
         }
         if (sourceLocationId.equalsIgnoreCase(destinationLocationId)) {
+            log.warn("Same source and destination location '{}' for transfer of product ID {}", sourceLocationId, productId);
             throw new InvalidStockOperationException("Source and destination locations must be different. Move cancelled.");
         }
 
         Employee employee = employeeDAO.findSingleEmployee(employeeId);
         if (employee == null) {
+            log.warn("Employee ID {} not found during transfer of product ID {}", employeeId, productId);
             throw new EmployeeNotFoundException("Employee not found! Move cancelled.");
         }
 
         Product existingProduct = productDAO.findSingleProduct(productId);
         if (existingProduct == null) {
+            log.warn("Product ID {} not found during transfer by employee ID {}", productId, employeeId);
             throw new ProductNotFoundException("Error: Product with ID " + productId + " does not exist. Move cancelled.");
         }
 
         if (!inventoryStockDAO.locationExists(destinationLocationId)) {
+            log.warn("Destination location '{}' does not exist for transfer of product ID {}", destinationLocationId, productId);
             throw new InvalidStockOperationException("Error: Destination location ID '" + destinationLocationId + "' does not exist.");
         }
 
@@ -290,12 +318,15 @@ public class InventoryStockService {
         int destCapacity = inventoryStockDAO.getLocationCapacity(destinationLocationId);
         if ((currentDestBinTotal + quantity) > destCapacity) {
             int availableSpace = Math.max(0, destCapacity - currentDestBinTotal);
+            log.warn("Capacity exceeded for transfer of product ID {} to '{}': requested {}, available {}",
+                    productId, destinationLocationId, quantity, availableSpace);
             throw new StockCapacityException("Error: Destination location " + destinationLocationId +
                     " cannot fit " + quantity + " items. Remaining space: " + availableSpace + ".");
         }
 
         boolean added = inventoryStockDAO.addProductToLocation(existingProduct.getId(), destinationLocationId, quantity);
         if (!added) {
+            log.warn("Failed to add product ID {} to destination location '{}' during transfer", existingProduct.getId(), destinationLocationId);
             throw new InvalidStockOperationException("Failed to add product to destination location. Move cancelled.");
         }
 
@@ -316,6 +347,8 @@ public class InventoryStockService {
         );
         transactionDAO.add(transaction);
 
+        log.info("Transferred stock: product ID {}, source '{}', destination '{}', quantity {}",
+                existingProduct.getId(), sourceLocationId, destinationLocationId, quantity);
         return toStockResponses(inventoryStockDAO.findStockForProduct(existingProduct));
     }
 
