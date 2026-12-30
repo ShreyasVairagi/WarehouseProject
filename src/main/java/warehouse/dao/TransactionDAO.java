@@ -85,37 +85,6 @@ public class TransactionDAO {
         return jdbcTemplate.query(sql, TRANSACTION_ROW_MAPPER, productId);
     }
 
-    // UPDATE
-    public boolean update(Transaction transaction) {
-        String sql = """
-                UPDATE "transaction"
-                SET productid = ?, employeeid = ?, quantity = ?, type = ?, date = ?, time = ?
-                WHERE transactionid = ?
-                """;
-
-        Integer productId = transaction.getProduct() != null ? transaction.getProduct().getId() : null;
-        int rows = jdbcTemplate.update(
-                sql,
-                productId,
-                transaction.getEmployee().getId(),
-                transaction.getQuantity(),
-                transaction.getType().name(),
-                transaction.getDate(),
-                transaction.getTime(),
-                transaction.getId()
-        );
-        return rows > 0;
-    }
-
-    // DELETE
-    public boolean delete(int id) {
-        String sql = """
-                DELETE FROM "transaction"
-                WHERE transactionid = ?
-                """;
-        return jdbcTemplate.update(sql, id) > 0;
-    }
-
     public Transaction findById(int id) {
         String sql = """
             SELECT transactionid, productid, product_name, employeeid, type, quantity, date, time

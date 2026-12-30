@@ -3,3 +3,7 @@ Finish Swagger:
     Detailed error response schemas
     More detailed parameter descriptions
     Exporting OpenAPI specification
+
+Inventory:
+Consider concurrent stock operations: two simultaneous requests must not be able to exceed a location's capacity. Use database locking within the transaction when checking and modifying a location.
+

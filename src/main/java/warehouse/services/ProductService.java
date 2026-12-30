@@ -39,14 +39,6 @@ public class ProductService {
         Integer supplierId = (supplier != null) ? supplier.getId() : null;
         String supplierName = (supplier != null) ? supplier.getName() : null;
 
-        if (supplierId != null && (supplierName == null || supplierName.isBlank())) {
-            Supplier loadedSupplier = supplierDAO.findSingleSupplier(supplierId);
-            if (loadedSupplier != null) {
-                supplier = loadedSupplier;
-                supplierName = loadedSupplier.getName();
-            }
-        }
-
         return new ProductResponse(
                 product.getId(),
                 product.getName(),
@@ -206,7 +198,7 @@ public class ProductService {
 
         if (!deleted) {
             log.warn("Failed to delete product ID {} ('{}')", productId, existing.getName());
-            throw new IllegalStateException(
+            throw new ProductDeletionConflictException(
                     "Failed to delete product with ID: " + productId
             );
         }

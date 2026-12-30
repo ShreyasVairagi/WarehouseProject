@@ -1,6 +1,8 @@
 package warehouse.services;
 
+import warehouse.exceptions.InvalidStockOperationException;
 import warehouse.model.InventoryStock;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -42,7 +44,11 @@ public class InventoryPlanner {
         public boolean addLocation() { return addLocation; }
     }
 
-    public static List<StockAdjustmentAction> stockAddition(List<InventoryStock> existingQuantities, int quantityToAdd, String overflowLocationId) {
+    public static List<StockAdjustmentAction> stockAddition(
+            List<InventoryStock> existingQuantities,
+            int quantityToAdd,
+            String overflowLocationId) {
+
         List<StockAdjustmentAction> actions = new ArrayList<>();
         int remainingQuantity = quantityToAdd;
 
@@ -50,20 +56,19 @@ public class InventoryPlanner {
             if (remainingQuantity <= 0) break;
 
             int dbQuantity = currentStock.getQuantity();
-            String productLocation = currentStock.getLocation().getLocationID();
-            int spaceAvailable = 100 - dbQuantity;
+            int maxCapacity = currentStock.getLocation().getCapacity();
+            int spaceAvailable = maxCapacity - dbQuantity;
 
             if (spaceAvailable > 0) {
                 int amountToAdd = Math.min(spaceAvailable, remainingQuantity);
-                actions.add(new StockAdjustmentAction(productLocation, amountToAdd, false));
+                actions.add(new StockAdjustmentAction(currentStock.getLocation().getLocationID(), amountToAdd, false));
                 remainingQuantity -= amountToAdd;
             }
         }
 
-        // overflow/new location
         if (remainingQuantity > 0) {
             if (overflowLocationId == null || overflowLocationId.trim().isEmpty()) {
-                throw new IllegalStateException("OVERFLOW_LOCATION_REQUIRED:" + remainingQuantity);
+                throw new InvalidStockOperationException("OVERFLOW_LOCATION_REQUIRED:" + remainingQuantity);
             }
 
             actions.add(new StockAdjustmentAction(overflowLocationId, remainingQuantity, false, true));

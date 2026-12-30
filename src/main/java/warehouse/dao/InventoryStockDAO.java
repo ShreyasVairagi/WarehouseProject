@@ -6,16 +6,12 @@ import warehouse.model.InventoryStock;
 import warehouse.model.Product;
 import warehouse.model.StorageLocation;
 
-import javax.sql.DataSource;
-import java.sql.Connection;
-import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import javax.sql.DataSource;
 
 @Repository
 public class InventoryStockDAO {
@@ -108,8 +104,9 @@ public class InventoryStockDAO {
         String sql = """
             INSERT INTO product_location (product_id, locationid, quantity)
             VALUES (?, ?, ?)
-            ON CONFLICT (product_id, locationid)
-            DO UPDATE SET quantity = product_location.quantity + EXCLUDED.quantity
+            ON CONFLICT (locationid) DO UPDATE
+            SET quantity = product_location.quantity + EXCLUDED.quantity
+            WHERE product_location.product_id = EXCLUDED.product_id
             """;
 
         int rows = jdbcTemplate.update(sql, productId, locationId, quantity);
@@ -192,6 +189,12 @@ public class InventoryStockDAO {
 
         Boolean exists = jdbcTemplate.queryForObject(sql, Boolean.class, productId);
         return Boolean.TRUE.equals(exists);
+    }
+
+    public Integer findProductIdAtLocation(String locationId) {
+        String sql = "SELECT product_id FROM product_location WHERE locationid = ?";
+        List<Integer> ids = jdbcTemplate.query(sql, (rs, rowNum) -> rs.getInt("product_id"), locationId);
+        return ids.isEmpty() ? null : ids.get(0);
     }
 
 

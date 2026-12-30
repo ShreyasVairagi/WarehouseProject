@@ -36,25 +36,37 @@ public class ProductDAO {
         );
     }
 
-    private static final RowMapper<Product> PRODUCT_ROW_MAPPER = (rs, rowNum) -> new Product(
-            rs.getInt("productid"),
-            rs.getString("name"),
-            rs.getString("description"),
-            rs.getDouble("buyprice"),
-            rs.getDouble("sellprice"),
-            rs.getInt("minimumstock"),
-            new Supplier(rs.getInt("supplierid"))
-    );
+    private static final RowMapper<Product> PRODUCT_ROW_MAPPER = (rs, rowNum) -> {
+        int supplierId = rs.getInt("supplierid");
+        String supplierName = rs.getString("supplier_name");
+        Supplier supplier = (supplierName != null)
+                ? new Supplier(supplierId, supplierName, null, null, null)
+                : new Supplier(supplierId);
 
-    //Read all
+        return new Product(
+                rs.getInt("productid"),
+                rs.getString("name"),
+                rs.getString("description"),
+                rs.getDouble("buyprice"),
+                rs.getDouble("sellprice"),
+                rs.getInt("minimumstock"),
+                supplier
+        );
+    };
+
+    private static final String PRODUCT_WITH_SUPPLIER_SELECT = """
+            SELECT p.productid, p.name, p.description, p.buyprice, p.sellprice,
+                   p.minimumstock, p.supplierid, s.name AS supplier_name
+            FROM product p
+            LEFT JOIN supplier s ON p.supplierid = s.supplierid
+            """;
+
     public List<Product> viewAllProducts() {
-        String sql = "SELECT productid, name, description, buyprice, sellprice, minimumstock, supplierid FROM product";
-        return jdbcTemplate.query(sql, PRODUCT_ROW_MAPPER);
+        return jdbcTemplate.query(PRODUCT_WITH_SUPPLIER_SELECT, PRODUCT_ROW_MAPPER);
     }
 
     public Product findSingleProduct(int id) {
-        String sql = "SELECT productid, name, description, buyprice, sellprice, minimumstock, supplierid " +
-                "FROM product WHERE productid = ?";
+        String sql = PRODUCT_WITH_SUPPLIER_SELECT + " WHERE p.productid = ?";
         List<Product> results = jdbcTemplate.query(sql, PRODUCT_ROW_MAPPER, id);
         return results.isEmpty() ? null : results.get(0);
     }

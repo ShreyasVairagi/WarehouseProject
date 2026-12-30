@@ -126,7 +126,7 @@ public class EmployeeService {
         boolean success = employeeDAO.delete(id);
         if (!success) {
             log.warn("Failed to remove employee ID {} ('{}')", id, existing.getName());
-            throw new IllegalStateException("Failed to remove employee with ID " + id + ".");
+            throw new EmployeeDeletionConflictException("Failed to remove employee with ID " + id + ".");
         }
 
         log.info("Deleted employee ID {} ('{}')", id, existing.getName());

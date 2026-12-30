@@ -5,7 +5,6 @@ import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
 import warehouse.model.Supplier;
 
-import java.sql.*;
 import java.util.List;
 
 @Repository

@@ -159,19 +159,29 @@ public class InventoryStockService {
         List<InventoryStock> existingQuantities = inventoryStockDAO.findStockForProduct(existingProduct);
 
         boolean hasLocationId = locationId != null && !locationId.trim().isEmpty();
-        if (hasLocationId && !inventoryStockDAO.locationExists(locationId)) {
-            log.warn("Location '{}' does not exist during stock receipt for product ID {}", locationId, productId);
-            throw new InvalidStockOperationException("Error: Location ID '" + locationId + "' does not exist. Stock receipt cancelled.");
+        String normalizedLocationId = hasLocationId ? locationId.trim() : null;
+
+        if (hasLocationId && !inventoryStockDAO.locationExists(normalizedLocationId)) {
+            log.warn("Location '{}' does not exist during stock receipt for product ID {}", normalizedLocationId, productId);
+            throw new InvalidStockOperationException("Error: Location ID '" + normalizedLocationId + "' does not exist. Stock receipt cancelled.");
         }
         if (existingQuantities.isEmpty() && !hasLocationId) {
             log.warn("Missing location ID for new stock receipt of product ID {}", productId);
             throw new InvalidStockOperationException("Error: Location ID is required for new stock. Stock receipt cancelled.");
         }
 
-        List<InventoryPlanner.StockAdjustmentAction> actions =
-                InventoryPlanner.stockAddition(existingQuantities, quantity, locationId);
-
         int existingProductId = existingProduct.getId();
+
+        Integer occupantId = hasLocationId ? inventoryStockDAO.findProductIdAtLocation(normalizedLocationId) : null;
+        if (occupantId != null && occupantId != existingProductId) {
+            throw new InvalidStockOperationException(
+                    "Location " + normalizedLocationId + " is already assigned to another product."
+            );
+        }
+
+        List<InventoryPlanner.StockAdjustmentAction> actions =
+                InventoryPlanner.stockAddition(existingQuantities, quantity, normalizedLocationId);
+
         for (InventoryPlanner.StockAdjustmentAction action : actions) {
             String locId = action.getLocationId();
             int qtyChange = action.getQuantityChange();
@@ -187,6 +197,11 @@ public class InventoryStockService {
                         " items. Total physical space remaining in this bin is only " + Math.max(0, availableSpace) +
                         " (shared with other products). Stock receipt cancelled.");
             }
+        }
+
+        for (InventoryPlanner.StockAdjustmentAction action : actions) {
+            String locId = action.getLocationId();
+            int qtyChange = action.getQuantityChange();
 
             if (action.addLocation()) {
                 boolean success = inventoryStockDAO.addProductToLocation(existingProductId, locId, qtyChange);
@@ -210,7 +225,7 @@ public class InventoryStockService {
         );
         transactionDAO.add(transaction);
 
-        log.info("Received stock: product ID {}, location '{}', quantity {}", existingProductId, locationId, quantity);
+        log.info("Received stock: product ID {}, location '{}', quantity {}", existingProductId, normalizedLocationId, quantity);
         return toStockResponses(inventoryStockDAO.findStockForProduct(existingProduct));
     }
 
