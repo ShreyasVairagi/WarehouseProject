@@ -46,16 +46,25 @@ public class EmployeeDAO {
             rs.getString("password_hash")
     );
 
+    private static final RowMapper<Employee> EMPLOYEE_PUBLIC_ROW_MAPPER = (rs, rowNum) -> new Employee(
+            rs.getInt("employeeid"),
+            rs.getString("name"),
+            rs.getString("email"),
+            rs.getString("phone"),
+            rs.getString("address"),
+            Role.valueOf(rs.getString("role").toUpperCase())
+    );
+
     // Read
     public List<Employee> viewAll() {
-        String sql = "SELECT employeeid, name, email, phone, address, role, password_hash FROM employee";
-        return jdbcTemplate.query(sql, EMPLOYEE_ROW_MAPPER);
+        String sql = "SELECT employeeid, name, email, phone, address, role FROM employee";
+        return jdbcTemplate.query(sql, EMPLOYEE_PUBLIC_ROW_MAPPER);
     }
 
     public Employee findSingleEmployee(int id) {
-        String sql = "SELECT employeeid, name, email, phone, address, role, password_hash " +
+        String sql = "SELECT employeeid, name, email, phone, address, role " +
                 "FROM employee WHERE employeeid = ?";
-        List<Employee> results = jdbcTemplate.query(sql, EMPLOYEE_ROW_MAPPER, id);
+        List<Employee> results = jdbcTemplate.query(sql, EMPLOYEE_PUBLIC_ROW_MAPPER, id);
         return results.isEmpty() ? null : results.get(0);
     }
 

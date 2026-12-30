@@ -193,9 +193,11 @@ public class InventoryStockService {
                 int availableSpace = maxCapacity - currentBinTotal;
                 log.warn("Capacity exceeded for product ID {} at location '{}': requested {}, available {}",
                         existingProductId, locId, qtyChange, availableSpace);
-                throw new StockCapacityException("Error: Location " + locId + " cannot fit " + qtyChange +
-                        " items. Total physical space remaining in this bin is only " + Math.max(0, availableSpace) +
-                        " (shared with other products). Stock receipt cancelled.");
+                throw new StockCapacityException(
+                        "Error: Location " + locId + " cannot fit " + qtyChange +
+                                " items. Remaining capacity is only " + Math.max(0, availableSpace) +
+                                ". Stock receipt cancelled."
+                );
             }
         }
 
