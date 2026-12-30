@@ -1,18 +1,21 @@
 package warehouse.dto;
 
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 
 public class InventoryStockRequest {
 
-    @Min(1)
-    private int productId;
+    @NotNull
+    @Positive
+    private Integer productId;
 
-    @Min(1)
-    private int quantity;
+    @NotNull
+    @Positive
+    private Integer quantity;
 
-    @Min(1)
-    private int employeeId;
-
+    @NotBlank
     private String locationId;
 
     public InventoryStockRequest() {
@@ -21,7 +24,6 @@ public class InventoryStockRequest {
     public InventoryStockRequest(int productId, int quantity, int employeeId, String locationId) {
         this.productId = productId;
         this.quantity = quantity;
-        this.employeeId = employeeId;
         this.locationId = locationId;
     }
 
@@ -39,14 +41,6 @@ public class InventoryStockRequest {
 
     public void setQuantity(int quantity) {
         this.quantity = quantity;
-    }
-
-    public int getEmployeeId() {
-        return employeeId;
-    }
-
-    public void setEmployeeId(int employeeId) {
-        this.employeeId = employeeId;
     }
 
     public String getLocationId() {

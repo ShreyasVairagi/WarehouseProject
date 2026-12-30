@@ -11,9 +11,6 @@ public class InventoryTransferRequest {
     @Min(1)
     private int quantity;
 
-    @Min(1)
-    private int employeeId;
-
     @NotBlank(message = "Source location ID is required")
     private String sourceLocationId;
 
@@ -37,14 +34,6 @@ public class InventoryTransferRequest {
 
     public void setQuantity(int quantity) {
         this.quantity = quantity;
-    }
-
-    public int getEmployeeId() {
-        return employeeId;
-    }
-
-    public void setEmployeeId(int employeeId) {
-        this.employeeId = employeeId;
     }
 
     public String getSourceLocationId() {

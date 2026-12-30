@@ -8,7 +8,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.JwtRequestPostProcessor;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import warehouse.model.Role;
@@ -19,6 +20,7 @@ import static org.hamcrest.Matchers.hasItem;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
@@ -28,8 +30,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-@WithMockUser(roles = "ADMIN")
 class InventoryStockControllerTest {
+
+    private static final String TEST_EMPLOYEE_EMAIL = "test.tx.emp1@example.com";
 
     @Autowired
     private MockMvc mockMvc;
@@ -41,7 +44,6 @@ class InventoryStockControllerTest {
     private String destLocationId;
     private String occupiedLocationId;
     private int testSupplierId;
-    private int testEmployeeId;
     private int testProductId;
     private int lowStockProductId;
 
@@ -85,21 +87,18 @@ class InventoryStockControllerTest {
         );
         testSupplierId = assertNotNullOrThrow(supplierId, "supplierid");
 
-        Integer empId = jdbcTemplate.queryForObject(
+        jdbcTemplate.update(
                 """
                 INSERT INTO employee (name, email, phone, address, role, password_hash)
                 VALUES (?, ?, ?, ?, ?, ?)
-                RETURNING employeeid
                 """,
-                Integer.class,
                 "Test Tx Employee",
-                "test.tx.emp1@example.com",
+                TEST_EMPLOYEE_EMAIL,
                 "01160000001",
                 "2 Tx Way",
                 Role.values()[0].name(),
                 "$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy"
         );
-        testEmployeeId = assertNotNullOrThrow(empId, "employeeid");
 
         Integer productId = jdbcTemplate.queryForObject(
                 """
@@ -153,12 +152,13 @@ class InventoryStockControllerTest {
         jdbcTemplate.update(
                 """
                 DELETE FROM "transaction"
-                WHERE employeeid IN (SELECT employeeid FROM employee WHERE email = 'test.inv.employee@example.com')
+                WHERE employeeid IN (SELECT employeeid FROM employee WHERE email IN (?, 'test.inv.employee@example.com'))
                    OR productid IN (
                        SELECT productid FROM product
                        WHERE supplierid IN (SELECT supplierid FROM supplier WHERE email = 'test.inv.supplier@example.com')
                    )
-                """
+                """,
+                TEST_EMPLOYEE_EMAIL
         );
         jdbcTemplate.update(
                 """
@@ -176,14 +176,15 @@ class InventoryStockControllerTest {
                 """
         );
         jdbcTemplate.update(
-                "DELETE FROM employee WHERE email = 'test.tx.emp1@example.com'"
+                "DELETE FROM employee WHERE email = ?",
+                TEST_EMPLOYEE_EMAIL
         );
         jdbcTemplate.update("DELETE FROM supplier WHERE email = 'test.inv.supplier@example.com'");
     }
 
     @Test
     void getAllInventory_returnsJsonArray() throws Exception {
-        mockMvc.perform(get("/api/inventory/"))
+        mockMvc.perform(get("/api/inventory/").with(jwtAuth()))
                 .andDo(print())
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].productId", hasItem(testProductId)));
@@ -191,7 +192,7 @@ class InventoryStockControllerTest {
 
     @Test
     void getInventoryByProduct_returnsExpectedStock() throws Exception {
-        mockMvc.perform(get("/api/inventory/product/{id}", testProductId))
+        mockMvc.perform(get("/api/inventory/product/{id}", testProductId).with(jwtAuth()))
                 .andDo(print())
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].productId").value(testProductId))
@@ -201,7 +202,7 @@ class InventoryStockControllerTest {
 
     @Test
     void getLowStock_returnsJsonArray() throws Exception {
-        mockMvc.perform(get("/api/inventory/low-stock"))
+        mockMvc.perform(get("/api/inventory/low-stock").with(jwtAuth()))
                 .andDo(print())
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].productId", hasItem(lowStockProductId)));
@@ -216,12 +217,12 @@ class InventoryStockControllerTest {
                 {
                   "productId": %d,
                   "quantity": %d,
-                  "employeeId": %d,
                   "locationId": "%s"
                 }
-                """.formatted(testProductId, addQty, testEmployeeId, sourceLocationId);
+                """.formatted(testProductId, addQty, sourceLocationId);
 
         mockMvc.perform(post("/api/inventory/receive")
+                        .with(jwtAuth())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andDo(print())
@@ -241,12 +242,12 @@ class InventoryStockControllerTest {
                 {
                   "productId": %d,
                   "quantity": %d,
-                  "employeeId": %d,
                   "locationId": "%s"
                 }
-                """.formatted(testProductId, dispatchQty, testEmployeeId, sourceLocationId);
+                """.formatted(testProductId, dispatchQty, sourceLocationId);
 
         mockMvc.perform(post("/api/inventory/dispatch")
+                        .with(jwtAuth())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andDo(print())
@@ -266,12 +267,12 @@ class InventoryStockControllerTest {
                 {
                   "productId": %d,
                   "quantity": %d,
-                  "employeeId": %d,
                   "locationId": "%s"
                 }
-                """.formatted(testProductId, excessiveQty, testEmployeeId, sourceLocationId);
+                """.formatted(testProductId, excessiveQty, sourceLocationId);
 
         mockMvc.perform(post("/api/inventory/dispatch")
+                        .with(jwtAuth())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andDo(print())
@@ -291,13 +292,13 @@ class InventoryStockControllerTest {
                 {
                   "productId": %d,
                   "quantity": %d,
-                  "employeeId": %d,
                   "sourceLocationId": "%s",
                   "destinationLocationId": "%s"
                 }
-                """.formatted(testProductId, moveQty, testEmployeeId, sourceLocationId, destLocationId);
+                """.formatted(testProductId, moveQty, sourceLocationId, destLocationId);
 
         mockMvc.perform(post("/api/inventory/transfer")
+                        .with(jwtAuth())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andDo(print())
@@ -317,13 +318,13 @@ class InventoryStockControllerTest {
                 {
                   "productId": %d,
                   "quantity": 5,
-                  "employeeId": %d,
                   "sourceLocationId": "%s",
                   "destinationLocationId": "%s"
                 }
-                """.formatted(testProductId, testEmployeeId, sourceLocationId, occupiedLocationId);
+                """.formatted(testProductId, sourceLocationId, occupiedLocationId);
 
         mockMvc.perform(post("/api/inventory/transfer")
+                        .with(jwtAuth())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andDo(print())
@@ -338,18 +339,24 @@ class InventoryStockControllerTest {
                 {
                   "productId": %d,
                   "quantity": 0,
-                  "employeeId": %d,
                   "locationId": "%s"
                 }
-                """.formatted(testProductId, testEmployeeId, sourceLocationId);
+                """.formatted(testProductId, sourceLocationId);
 
         mockMvc.perform(post("/api/inventory/receive")
+                        .with(jwtAuth())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andDo(print())
                 .andExpect(status().isBadRequest());
 
         assertEquals(initialQty, getQuantity(testProductId, sourceLocationId));
+    }
+
+    private static JwtRequestPostProcessor jwtAuth() {
+        return jwt()
+                .jwt(token -> token.subject(TEST_EMPLOYEE_EMAIL))
+                .authorities(new SimpleGrantedAuthority("ROLE_ADMIN"));
     }
 
     private int getQuantity(int productId, String locationId) {

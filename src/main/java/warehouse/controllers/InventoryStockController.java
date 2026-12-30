@@ -6,8 +6,14 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import warehouse.dto.InventoryStockRequest;
 import warehouse.dto.InventoryTransferRequest;
+import warehouse.exceptions.EmployeeNotFoundException;
 import warehouse.services.InventoryStockService;
 import warehouse.dto.InventoryStockResponse;
+
+import warehouse.dao.EmployeeDAO;
+import warehouse.model.Employee;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 
 import java.util.List;
 
@@ -22,10 +28,12 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 @Tag(name = "Inventory", description = "Endpoints for viewing stock levels, valuation, and recording stock movements")
 public class InventoryStockController {
     private final InventoryStockService inventoryService;
+    private final EmployeeDAO employeeDAO;
 
 
-    public InventoryStockController(InventoryStockService inventoryService) {
+    public InventoryStockController(InventoryStockService inventoryService, EmployeeDAO employeeDAO) {
         this.inventoryService = inventoryService;
+        this.employeeDAO = employeeDAO;
     }
 
     @Operation(summary = "View all inventory", description = "Returns all inventory stock records")
@@ -90,12 +98,17 @@ public class InventoryStockController {
     })
     @PostMapping("/receive")
     public ResponseEntity<List<InventoryStockResponse>> receiveStock(
-            @Valid @RequestBody InventoryStockRequest request) {
+            @Valid @RequestBody InventoryStockRequest request, @AuthenticationPrincipal Jwt jwt) {
+
+        Employee employee = employeeDAO.findByEmail(jwt.getSubject());
+        if (employee == null){
+            throw new EmployeeNotFoundException("Employee not found");
+        }
 
         List<InventoryStockResponse> updated = inventoryService.receiveStock(
                 request.getProductId(),
                 request.getQuantity(),
-                request.getEmployeeId(),
+                employee.getId(),
                 request.getLocationId()
         );
 
@@ -113,12 +126,17 @@ public class InventoryStockController {
     })
     @PostMapping("/dispatch")
     public ResponseEntity<List<InventoryStockResponse>> dispatchStock(
-            @Valid @RequestBody InventoryStockRequest request) {
+            @Valid @RequestBody InventoryStockRequest request, @AuthenticationPrincipal Jwt jwt) {
+
+        Employee employee = employeeDAO.findByEmail(jwt.getSubject());
+        if (employee == null){
+            throw new EmployeeNotFoundException("Employee not found");
+        }
 
         List<InventoryStockResponse> updated = inventoryService.dispatchStock(
                 request.getProductId(),
                 request.getQuantity(),
-                request.getEmployeeId(),
+                employee.getId(),
                 request.getLocationId()
         );
 
@@ -136,12 +154,17 @@ public class InventoryStockController {
     })
     @PostMapping("/transfer")
     public ResponseEntity<List<InventoryStockResponse>> transferStock(
-            @Valid @RequestBody InventoryTransferRequest request) {
+            @Valid @RequestBody InventoryTransferRequest request, @AuthenticationPrincipal Jwt jwt) {
+
+        Employee employee = employeeDAO.findByEmail(jwt.getSubject());
+        if (employee == null){
+            throw new EmployeeNotFoundException("Employee not found");
+        }
 
         List<InventoryStockResponse> updated = inventoryService.moveProduct(
                 request.getProductId(),
                 request.getQuantity(),
-                request.getEmployeeId(),
+                employee.getId(),
                 request.getSourceLocationId(),
                 request.getDestinationLocationId()
         );
