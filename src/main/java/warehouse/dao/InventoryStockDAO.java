@@ -2,6 +2,7 @@ package warehouse.dao;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
+import warehouse.exceptions.StockCapacityException;
 import warehouse.model.InventoryStock;
 import warehouse.model.Product;
 import warehouse.model.StorageLocation;
@@ -101,16 +102,48 @@ public class InventoryStockDAO {
     }
 
     public boolean addProductToLocation(int productId, String locationId, int quantity) {
-        String sql = """
-            INSERT INTO product_location (product_id, locationid, quantity)
-            VALUES (?, ?, ?)
-            ON CONFLICT (locationid) DO UPDATE
-            SET quantity = product_location.quantity + EXCLUDED.quantity
-            WHERE product_location.product_id = EXCLUDED.product_id
-            """;
+        List<Integer> existingProductIds = jdbcTemplate.query(
+                """
+                SELECT product_id
+                FROM product_location
+                WHERE locationid = ?
+                FOR UPDATE
+                """,
+                (rs, rowNum) -> rs.getInt("product_id"),
+                locationId
+        );
 
-        int rows = jdbcTemplate.update(sql, productId, locationId, quantity);
-        return rows > 0;
+        if (!existingProductIds.isEmpty()) {
+            int existingProductId = existingProductIds.get(0);
+            if (existingProductId != productId) {
+                throw new StockCapacityException(
+                        "Location " + locationId + " already holds product " + existingProductId + "."
+                );
+            }
+
+            int updated = jdbcTemplate.update(
+                    """
+                    UPDATE product_location
+                    SET quantity = quantity + ?
+                    WHERE locationid = ? AND product_id = ?
+                    """,
+                    quantity,
+                    locationId,
+                    productId
+            );
+            return updated > 0;
+        }
+
+        int inserted = jdbcTemplate.update(
+                """
+                INSERT INTO product_location (product_id, locationid, quantity)
+                VALUES (?, ?, ?)
+                """,
+                productId,
+                locationId,
+                quantity
+        );
+        return inserted > 0;
     }
 
     public boolean updateQuantity(int productId, String locationId, int quantityChange) {

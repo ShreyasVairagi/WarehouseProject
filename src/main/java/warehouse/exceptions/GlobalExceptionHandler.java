@@ -1,5 +1,7 @@
 package warehouse.exceptions;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.FieldError;
@@ -10,6 +12,9 @@ import warehouse.dto.ErrorResponse;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
 
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<ErrorResponse> handleIllegalArgumentException(IllegalArgumentException e) {
@@ -115,6 +120,20 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleStockCapacityException(StockCapacityException e) {
         ErrorResponse body = new ErrorResponse("Conflict", e.getMessage(), 409);
         return ResponseEntity.status(HttpStatus.CONFLICT).body(body);
+    }
+
+    @ExceptionHandler(org.springframework.http.converter.HttpMessageNotReadableException.class)
+    public ResponseEntity<ErrorResponse> handleHttpMessageNotReadable(
+            org.springframework.http.converter.HttpMessageNotReadableException e) {
+        ErrorResponse body = new ErrorResponse("Bad Request", "Malformed or invalid request body.", 400);
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
+    }
+
+    @ExceptionHandler(org.springframework.security.authentication.BadCredentialsException.class)
+    public ResponseEntity<ErrorResponse> handleBadCredentials(
+            org.springframework.security.authentication.BadCredentialsException e) {
+        ErrorResponse body = new ErrorResponse("Unauthorized", "Invalid email or password.", 401);
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(body);
     }
 
 

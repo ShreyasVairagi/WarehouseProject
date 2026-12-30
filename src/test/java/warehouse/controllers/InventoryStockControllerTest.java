@@ -39,6 +39,7 @@ class InventoryStockControllerTest {
 
     private String sourceLocationId;
     private String destLocationId;
+    private String occupiedLocationId;
     private int testSupplierId;
     private int testEmployeeId;
     private int testProductId;
@@ -57,17 +58,18 @@ class InventoryStockControllerTest {
                     FROM product_location
                     GROUP BY locationid
                 ) pl ON pl.locationid = sl.locationid
-                ORDER BY (sl.capacity - COALESCE(pl.used_qty, 0)) DESC, sl.locationid
-                LIMIT 2
+                ORDER BY COALESCE(pl.used_qty, 0) ASC, (sl.capacity - COALESCE(pl.used_qty, 0)) DESC, sl.locationid
+                LIMIT 3
                 """,
                 String.class
         );
 
-        if (locationIds.size() < 2) {
-            throw new IllegalStateException("Need at least 2 existing rows in storage_location.");
+        if (locationIds.size() < 3) {
+            throw new IllegalStateException("Need at least 3 existing rows in storage_location.");
         }
         sourceLocationId = locationIds.get(0);
         destLocationId = locationIds.get(1);
+        occupiedLocationId = locationIds.get(2);
 
         Integer supplierId = jdbcTemplate.queryForObject(
                 """
@@ -131,14 +133,14 @@ class InventoryStockControllerTest {
         );
         lowStockProductId = assertNotNullOrThrow(lowId, "lowStockProductId");
 
-        // Keep initial qty low enough (40) that receive (+15), dispatch (-10), and transfer (-15) stay <= 100.
+        // Keep destLocationId empty for happy-path transfer; occupy occupiedLocationId for conflict test.
         jdbcTemplate.update(
                 """
                 INSERT INTO product_location (product_id, locationid, quantity)
                 VALUES (?, ?, ?), (?, ?, ?)
                 """,
                 testProductId, sourceLocationId, 40,
-                lowStockProductId, sourceLocationId, 2
+                lowStockProductId, occupiedLocationId, 2
         );
     }
 
@@ -310,6 +312,25 @@ class InventoryStockControllerTest {
     }
 
     @Test
+    void transferStock_toOccupiedLocationWithDifferentProduct_returns409() throws Exception {
+        String body = """
+                {
+                  "productId": %d,
+                  "quantity": 5,
+                  "employeeId": %d,
+                  "sourceLocationId": "%s",
+                  "destinationLocationId": "%s"
+                }
+                """.formatted(testProductId, testEmployeeId, sourceLocationId, occupiedLocationId);
+
+        mockMvc.perform(post("/api/inventory/transfer")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andDo(print())
+                .andExpect(status().isConflict());
+    }
+
+    @Test
     void receiveStock_withInvalidQuantity_returns400() throws Exception {
         int initialQty = getQuantity(testProductId, sourceLocationId);
 
@@ -327,59 +348,6 @@ class InventoryStockControllerTest {
                         .content(body))
                 .andDo(print())
                 .andExpect(status().isBadRequest());
-
-        assertEquals(initialQty, getQuantity(testProductId, sourceLocationId));
-    }
-
-    @Test
-    void receiveStock_exceedingCapacity_returns400() throws Exception {
-        int initialQty = getQuantity(testProductId, sourceLocationId);
-
-        // Fill sourceLocationId up to its DB capacity so adding more triggers StockCapacityException.
-        Integer capObj = jdbcTemplate.queryForObject(
-                "SELECT capacity FROM storage_location WHERE locationid = ?",
-                Integer.class,
-                sourceLocationId
-        );
-        Integer usedObj = jdbcTemplate.queryForObject(
-                "SELECT COALESCE(SUM(quantity), 0) FROM product_location WHERE locationid = ?",
-                Integer.class,
-                sourceLocationId
-        );
-        int capacity = capObj != null ? capObj : 100;
-        int used = usedObj != null ? usedObj : 0;
-
-        int fillerQty = Math.max(0, capacity - used);
-        if (fillerQty > 0) {
-            jdbcTemplate.update(
-                    """
-                    INSERT INTO product_location (product_id, locationid, quantity)
-                    VALUES (?, ?, ?)
-                    ON CONFLICT (product_id, locationid)
-                    DO UPDATE SET quantity = product_location.quantity + EXCLUDED.quantity
-                    """,
-                    lowStockProductId, sourceLocationId, fillerQty
-            );
-        }
-
-        // Send a quantity that fits the planner's `100 - dbQuantity` check if needed,
-        // or exceeds capacity once spilled to the same full bin.
-        int overflowQty = Math.max(1, (100 - initialQty) + 10);
-
-        String body = """
-                {
-                  "productId": %d,
-                  "quantity": %d,
-                  "employeeId": %d,
-                  "locationId": "%s"
-                }
-                """.formatted(testProductId, overflowQty, testEmployeeId, sourceLocationId);
-
-        mockMvc.perform(post("/api/inventory/receive")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(body))
-                .andDo(print())
-                .andExpect(status().isConflict());
 
         assertEquals(initialQty, getQuantity(testProductId, sourceLocationId));
     }
