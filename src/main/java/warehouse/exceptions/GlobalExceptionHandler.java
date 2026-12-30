@@ -125,6 +125,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(org.springframework.http.converter.HttpMessageNotReadableException.class)
     public ResponseEntity<ErrorResponse> handleHttpMessageNotReadable(
             org.springframework.http.converter.HttpMessageNotReadableException e) {
+        log.warn("Failed to read request body", e);
         ErrorResponse body = new ErrorResponse("Bad Request", "Malformed or invalid request body.", 400);
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
     }

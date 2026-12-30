@@ -21,7 +21,10 @@ public class InventoryStockRequest {
     public InventoryStockRequest() {
     }
 
-    public InventoryStockRequest(int productId, int quantity, int employeeId, String locationId) {
+    public InventoryStockRequest(
+            int productId,
+            int quantity,
+            String locationId) {
         this.productId = productId;
         this.quantity = quantity;
         this.locationId = locationId;
